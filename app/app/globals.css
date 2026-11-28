@@ -17,6 +17,10 @@ html {
   --b2b-orange-hover: #e54700;
   --b2b-peach: #fbcfb5;
   --b2b-dark: #0d0d0d;
+
+  /* Shared motion tokens — expo-out keeps movement fast to start, soft to land */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @theme inline {
@@ -54,4 +58,219 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.3);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Motion primitives                                                  */
+/* ------------------------------------------------------------------ */
+
+@keyframes b2b-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes b2b-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes b2b-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0);
+  }
+}
+
+@keyframes b2b-spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes b2b-glow {
+  0%,
+  100% {
+    opacity: var(--glow-min, 0.07);
+    scale: 1;
+  }
+  50% {
+    opacity: var(--glow-max, 0.12);
+    scale: 1.06;
+  }
+}
+
+@keyframes b2b-scroll-hint {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(0, 7px, 0);
+    opacity: 0.85;
+  }
+}
+
+.animate-fade-up {
+  animation: b2b-fade-up 0.9s var(--ease-smooth) both;
+}
+
+.animate-scale-in {
+  animation: b2b-scale-in 1s var(--ease-smooth) both;
+}
+
+.animate-float-slow {
+  animation: b2b-float 9s ease-in-out infinite;
+}
+
+.animate-spin-slow {
+  animation: b2b-spin-slow 60s linear infinite;
+}
+
+.animate-glow {
+  animation: b2b-glow 9s ease-in-out infinite;
+}
+
+.glow-peach {
+  --glow-min: 0.05;
+  --glow-max: 0.1;
+}
+
+.animate-scroll-hint {
+  animation: b2b-scroll-hint 2.4s var(--ease-smooth) infinite;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Interactive surfaces                                               */
+/* ------------------------------------------------------------------ */
+
+/* Cursor-tracking spotlight for cards. Coordinates are set by
+   InteractionLayer; the glow fades in only while hovered. */
+[data-spotlight] {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-spotlight]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 0%),
+    rgba(254, 81, 2, 0.12),
+    transparent 68%
+  );
+  opacity: 0;
+  transition: opacity 0.45s var(--ease-smooth);
+}
+
+[data-spotlight]:hover::before {
+  opacity: 1;
+}
+
+/* Sheen that sweeps across primary buttons on hover */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.btn-shine::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 32%,
+    rgba(255, 255, 255, 0.32) 48%,
+    rgba(255, 255, 255, 0.08) 56%,
+    transparent 66%
+  );
+  transform: translate3d(-140%, 0, 0) skewX(-10deg);
+  transition: transform 0.85s var(--ease-smooth);
+}
+
+.btn-shine:hover::after,
+.btn-shine:focus-visible::after {
+  transform: translate3d(140%, 0, 0) skewX(-10deg);
+}
+
+/* Soft lift used by cards on hover */
+.card-lift {
+  transition:
+    transform 0.5s var(--ease-smooth),
+    border-color 0.4s var(--ease-soft),
+    background-color 0.4s var(--ease-soft),
+    box-shadow 0.5s var(--ease-smooth);
+}
+
+.card-lift:hover {
+  transform: translate3d(0, -4px, 0);
+  box-shadow:
+    0 18px 40px -24px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(254, 81, 2, 0.06);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Accessibility & polish                                             */
+/* ------------------------------------------------------------------ */
+
+::selection {
+  background: var(--b2b-orange);
+  color: #fff;
+}
+
+:where(a, button, [role="button"]):focus-visible {
+  outline: 2px solid rgba(254, 81, 2, 0.85);
+  outline-offset: 3px;
+}
+
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Fade the hero grid into the background instead of cutting it off */
+.hero-grid-mask {
+  -webkit-mask-image: radial-gradient(ellipse 78% 70% at 50% 42%, #000 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 78% 70% at 50% 42%, #000 35%, transparent 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  [data-spotlight]::before {
+    display: none;
+  }
 }

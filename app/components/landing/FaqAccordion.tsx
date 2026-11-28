@@ -11,17 +11,12 @@ const faqItems: FaqItem[] = [
   {
     question: "Who can participate?",
     answer:
-      "Currently enrolled college students. Teams must contain 3–4 members. Teams of 1 or 2 members are not allowed.",
-  },
-  {
-    question: "How many members can a team have?",
-    answer:
-      "Teams must contain 3–4 members. A minimum of 3 members is required; teams of 1 or 2 members are not permitted.",
+      "Currently enrolled students of Mangalore Institute Of Technology and Engineering. Teams must contain 3–4 members. Teams of 1 or 2 members are not allowed.",
   },
   {
     question: "Can we use AI tools?",
     answer:
-      "AI coding tools are permitted. However, participants must understand and be able to explain their code during evaluation.",
+      "AI coding tools are permitted. However, participants must understand and be able to explain how their code works.",
   },
   {
     question: "Which technologies are allowed?",
@@ -31,10 +26,10 @@ const faqItems: FaqItem[] = [
   {
     question: "What do we need to submit?",
     answer:
-      "Every team must develop solutions for both problem statements, then select ONE final solution to submit for evaluation. Include a GitHub repository link containing the project source code, a README with project details, instructions, and screenshots, and a deployed Vercel application link.",
+      "Teams must develop solutions for both acquired problem statements. Then, select ONE final solution to submit for evaluation. Include a GitHub repository link containing the project source code, a README with project details, instructions, and screenshots, and a deployed Vercel application link.",
   },
   {
-    question: "Is a Vercel deployment mandatory?",
+    question: "Is Vercel deployment mandatory?",
     answer:
       "Yes, a deployed Vercel application link is mandatory for all submissions.",
   },
@@ -51,12 +46,37 @@ const faqItems: FaqItem[] = [
   {
     question: "How are submissions evaluated?",
     answer:
-      "Submissions are evaluated based on design and approach, functionality, topic-specific requirements, innovation, and code quality including README documentation.",
+      "Submissions are evaluated based on design and approach, functionality, topic-specific requirements, innovation, and code quality including README documentation. Only the selected final submission is evaluated.",
   },
   {
     question: "When will results be announced?",
     answer:
       "Results are announced after the event concludes. Exact timing will be communicated to all registered participants.",
+  },
+  {
+    question: "How does the auction work?",
+    answer:
+      "The auction is a competitive bidding process where teams bid on acquired problem statements using their allocated budget. Teams strategically allocate their resources to secure the problems they will solve.",
+  },
+  {
+    question: "How many rounds are in the auction?",
+    answer:
+      "The auction consists of 3 rounds: Round 1 (Easy problem), Round 2 (Hard problem), and Round 3 (final opportunity for teams needing their second problem).",
+  },
+  {
+    question: "Do we have to develop both acquired problem statements?",
+    answer:
+      "Yes, both acquired problem statements must be developed. Only one selected solution is submitted for evaluation.",
+  },
+  {
+    question: "Can we submit both applications?",
+    answer:
+      "No, only one selected solution is submitted for evaluation. After developing both acquired problem statements, teams choose their strongest solution to submit.",
+  },
+  {
+    question: "Is the Hardcode Challenge compulsory?",
+    answer:
+      "No, the Hardcode Challenge is optional. Teams may choose to participate for a chance to earn bonus development time. Bonus development time earned through the Hardcode Challenge also extends the team's submission deadline.",
   },
 ];
 
@@ -84,23 +104,21 @@ export const FaqAccordion = () => {
             return (
               <div
                 key={index}
-                className={`rounded-xl overflow-hidden border transition-colors ${
-                  isOpen
-                    ? "border-[#fe5102]/30 bg-[#141414]"
-                    : "border-white/[0.07] bg-[#0f0f0f] hover:border-white/15"
-                }`}
+                className={`rounded-xl overflow-hidden border transition-[border-color,background-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${isOpen
+                  ? "border-[#fe5102]/30 bg-[#141414] shadow-[0_16px_40px_-30px_rgba(254,81,2,0.55)]"
+                  : "border-white/[0.07] bg-[#0f0f0f] hover:border-white/15 hover:bg-[#111111]"
+                  }`}
               >
                 <button
                   onClick={() => setOpenIndex(isOpen ? null : index)}
-                  className="w-full text-left flex items-center justify-between gap-4 py-4 px-5 text-white font-medium text-sm sm:text-base transition-colors"
+                  className="group w-full text-left flex items-center justify-between gap-4 py-4 px-5 text-white font-medium text-sm sm:text-base transition-colors duration-300"
                   aria-controls={`faq-answer-${index}`}
                   aria-expanded={isOpen}
                 >
-                  <span className="flex-1">{item.question}</span>
+                  <span className="flex-1 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5">{item.question}</span>
                   <span
-                    className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition-all ${
-                      isOpen ? "bg-[#fe5102] rotate-45" : "bg-white/10"
-                    }`}
+                    className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition-[background-color,transform] duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)] ${isOpen ? "bg-[#fe5102] rotate-45" : "bg-white/10 group-hover:bg-white/15"
+                      }`}
                     aria-hidden="true"
                   >
                     <svg
@@ -118,13 +136,15 @@ export const FaqAccordion = () => {
                 <div
                   id={`faq-answer-${index}`}
                   role="region"
-                  className={`overflow-hidden transition-all duration-300 ease-in-out ${
-                    isOpen ? "max-h-96" : "max-h-0"
-                  }`}
+                  aria-hidden={!isOpen}
+                  className={`grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                    }`}
                 >
-                  <p className="px-5 pb-4 pt-0 text-sm text-[#8a8a8a] leading-relaxed">
-                    {item.answer}
-                  </p>
+                  <div className="overflow-hidden">
+                    <p className={`px-5 pb-4 pt-0 text-sm text-[#8a8a8a] leading-relaxed transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${isOpen ? "translate-y-0" : "-translate-y-1"}`}>
+                      {item.answer}
+                    </p>
+                  </div>
                 </div>
               </div>
             );

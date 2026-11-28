@@ -62,7 +62,7 @@ export const EvaluationCriteria = () => {
             How Submissions Are Evaluated
           </h2>
           <p className="text-base text-[#6b6b6d] max-w-xl">
-            All submissions are evaluated across the following dimensions by our judging panel.
+            Your team&apos;s final submission is evaluated across the following dimensions by our judging panel.
           </p>
         </div>
 
@@ -71,12 +71,17 @@ export const EvaluationCriteria = () => {
           {criteria.slice(0, 3).map((c) => (
             <div
               key={c.title}
-              className="p-5 rounded-2xl bg-[#101010] border border-white/[0.07] hover:border-[#fe5102]/30 transition-all group"
+              data-spotlight
+              className="group card-lift relative overflow-hidden p-5 rounded-2xl bg-[#101010] border border-white/[0.07] hover:border-[#fe5102]/30"
             >
-              <div className="w-10 h-10 rounded-xl bg-[#fe5102]/10 flex items-center justify-center text-[#fe5102] mb-4 group-hover:bg-[#fe5102]/20 transition-colors">
+              <span
+                className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-[#fe5102]/60 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                aria-hidden="true"
+              />
+              <div className="w-10 h-10 rounded-xl bg-[#fe5102]/10 flex items-center justify-center text-[#fe5102] mb-4 group-hover:bg-[#fe5102]/20 transition-[background-color,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 group-hover:-rotate-3">
                 {c.icon}
               </div>
-              <h3 className="font-bold text-white text-base mb-2 group-hover:text-[#fe5102] transition-colors">
+              <h3 className="font-bold text-white text-base mb-2 group-hover:text-[#fe5102] transition-colors duration-300">
                 {c.title}
               </h3>
               <p className="text-sm text-[#6b6b6d] leading-relaxed">{c.desc}</p>
@@ -88,12 +93,17 @@ export const EvaluationCriteria = () => {
           {criteria.slice(3).map((c) => (
             <div
               key={c.title}
-              className="p-5 rounded-2xl bg-[#101010] border border-white/[0.07] hover:border-[#fe5102]/30 transition-all group"
+              data-spotlight
+              className="group card-lift relative overflow-hidden p-5 rounded-2xl bg-[#101010] border border-white/[0.07] hover:border-[#fe5102]/30"
             >
-              <div className="w-10 h-10 rounded-xl bg-[#fe5102]/10 flex items-center justify-center text-[#fe5102] mb-4 group-hover:bg-[#fe5102]/20 transition-colors">
+              <span
+                className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-[#fe5102]/60 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                aria-hidden="true"
+              />
+              <div className="w-10 h-10 rounded-xl bg-[#fe5102]/10 flex items-center justify-center text-[#fe5102] mb-4 group-hover:bg-[#fe5102]/20 transition-[background-color,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 group-hover:-rotate-3">
                 {c.icon}
               </div>
-              <h3 className="font-bold text-white text-base mb-2 group-hover:text-[#fe5102] transition-colors">
+              <h3 className="font-bold text-white text-base mb-2 group-hover:text-[#fe5102] transition-colors duration-300">
                 {c.title}
               </h3>
               <p className="text-sm text-[#6b6b6d] leading-relaxed">{c.desc}</p>

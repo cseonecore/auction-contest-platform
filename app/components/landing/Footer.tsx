@@ -46,7 +46,7 @@ export const Footer = () => {
                 alt="Bid2Build"
                 width={170}
                 height={52}
-                className="object-contain h-13 w-auto"
+                className="object-contain h-13 w-auto transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.03]"
                 style={{ maxHeight: 52 }}
               />
             </div>
@@ -100,7 +100,7 @@ export const Footer = () => {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-[#6b6b6d] hover:text-[#fe5102] transition-colors"
+                    className="inline-block text-sm text-[#6b6b6d] hover:text-[#fe5102] transition-[color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:translate-x-1"
                   >
                     {link.label}
                   </Link>
@@ -116,12 +116,12 @@ export const Footer = () => {
             </h4>
             <div className="space-y-5">
               {contacts.map((c) => (
-                <div key={c.name} className="space-y-1">
-                  <p className="text-sm font-semibold text-[#fe5102]">{c.name}</p>
-                  <p className="text-sm text-[#6b6b6d]">{c.phone}</p>
+                <div key={c.name} className="group space-y-1">
+                  <p className="text-sm font-semibold text-[#fe5102] transition-colors duration-300 group-hover:text-[#ff7a3d]">{c.name}</p>
+                  <p className="text-sm text-[#6b6b6d] transition-colors duration-300 group-hover:text-[#8a8a8a]">{c.phone}</p>
                   <a
                     href={`mailto:${c.email}`}
-                    className="text-sm text-[#6b6b6d] hover:text-[#fe5102] transition-colors block"
+                    className="text-sm text-[#6b6b6d] hover:text-[#fe5102] transition-colors duration-300 block"
                   >
                     {c.email}
                   </a>
@@ -134,14 +134,6 @@ export const Footer = () => {
         {/* Bottom bar */}
         <div className="border-t border-white/[0.07] py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#4a4a4a]">
           <div className="flex items-center gap-2">
-            <Image
-              src="/bid2build_icon-01.png"
-              alt=""
-              width={16}
-              height={16}
-              className="object-contain opacity-40"
-              aria-hidden="true"
-            />
             <span>© 2026 Bid2Build. All rights reserved.</span>
           </div>
           <span className="text-center">

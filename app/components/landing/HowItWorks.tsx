@@ -3,8 +3,8 @@
 const stages = [
   {
     num: "01",
-    title: "Team Registration",
-    desc: "Register your team and designate a captain. Provide team details, member USNs, and contact information.",
+    title: "Inauguration & Briefing",
+    desc: "Opening ceremony and participant briefing. Organizers introduce the competition rules, auction platform, and schedule.",
     icon: (
       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -13,18 +13,18 @@ const stages = [
   },
   {
     num: "02",
-    title: "Mock Auction",
-    desc: "Test your account access and bidding interface. Familiarize yourself with the platform before the live event.",
+    title: "Round 1",
+    desc: "The first live auction round, where teams compete to acquire a problem statement through bidding.",
     icon: (
       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
       </svg>
     ),
   },
   {
     num: "03",
-    title: "Live Auction",
-    desc: "Compete for problem statements using your 100 bidding points. Only winning bids deduct points — losers get theirs back.",
+    title: "Round 2",
+    desc: "The second auction round, giving teams another opportunity to secure a problem statement through strategic bidding.",
     icon: (
       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
@@ -33,8 +33,18 @@ const stages = [
   },
   {
     num: "04",
-    title: "Build Phase",
-    desc: "Develop a working, browser-based application within the available build window. Speed and quality both count.",
+    title: "Round 3 — Final Bidding",
+    desc: "The final bidding opportunity for teams needing their second problem statement.",
+    icon: (
+      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+      </svg>
+    ),
+  },
+  {
+    num: "05",
+    title: "Development Phase",
+    desc: "Teams develop both acquired problem statements into working web applications during the allotted development window.",
     icon: (
       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
@@ -42,9 +52,19 @@ const stages = [
     ),
   },
   {
-    num: "05",
-    title: "Submission",
-    desc: "Submit your GitHub repository, README, and deployed Vercel application before the deadline.",
+    num: "06",
+    title: "Hardcode Challenge",
+    desc: "An optional challenge conducted during the development phase. Participating members can earn bonus development time and an extended submission deadline in accordance with the event rules.",
+    icon: (
+      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+      </svg>
+    ),
+  },
+  {
+    num: "07",
+    title: "Final Submission",
+    desc: "Teams select ONE of their developed applications and submit it with the required repository, README, and deployment information.",
     icon: (
       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
@@ -52,9 +72,9 @@ const stages = [
     ),
   },
   {
-    num: "06",
+    num: "08",
     title: "Evaluation",
-    desc: "Applications undergo AI-assisted evaluation and organizer review across design, functionality, innovation, and code quality.",
+    desc: "The selected final submission is evaluated against the established judging criteria.",
     icon: (
       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -62,9 +82,9 @@ const stages = [
     ),
   },
   {
-    num: "07",
+    num: "09",
     title: "Results",
-    desc: "Results are announced after the event. Top submissions receive recognition from the organizing committee.",
+    desc: "Results and winners are announced by the organizers, followed by recognition and prize distribution.",
     icon: (
       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
@@ -90,7 +110,7 @@ export const HowItWorks = () => {
             Your Competition Journey
           </h2>
           <p className="text-base sm:text-lg text-[#6b6b6d] max-w-xl">
-            Seven stages from registration to results.
+            Actual event-day competition flow.
           </p>
         </div>
 
@@ -108,24 +128,29 @@ export const HowItWorks = () => {
                   {/* Content card */}
                   <div className={`w-[42%] ${isEven ? "pr-10 text-right" : "pl-10 text-left"}`}>
                     <div
-                      className={`inline-block p-5 rounded-2xl bg-[#141414] border border-white/[0.07] hover:border-[#fe5102]/30 transition-all group ${
+                      data-spotlight
+                      className={`group card-lift relative overflow-hidden inline-block p-5 rounded-2xl bg-[#141414] border border-white/[0.07] hover:border-[#fe5102]/30 ${
                         isEven ? "ml-auto" : "mr-auto"
                       }`}
                       style={{ minWidth: 220 }}
                     >
+                      <span
+                        className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-[#fe5102]/60 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                        aria-hidden="true"
+                      />
                       <div
                         className={`flex items-center gap-3 mb-2 ${
                           isEven ? "flex-row-reverse justify-start" : ""
                         }`}
                       >
-                        <div className="w-8 h-8 rounded-lg bg-[#fe5102]/10 flex items-center justify-center text-[#fe5102] group-hover:bg-[#fe5102]/20 transition-colors shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-[#fe5102]/10 flex items-center justify-center text-[#fe5102] group-hover:bg-[#fe5102]/20 transition-[background-color,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 shrink-0">
                           {stage.icon}
                         </div>
                         <span className="text-xs font-bold tracking-widest text-[#fe5102]">
                           {stage.num}
                         </span>
                       </div>
-                      <h3 className="font-bold text-white text-base mb-1 group-hover:text-[#fe5102] transition-colors">
+                      <h3 className="font-bold text-white text-base mb-1 group-hover:text-[#fe5102] transition-colors duration-300">
                         {stage.title}
                       </h3>
                       <p className="text-sm text-[#6b6b6d] leading-relaxed">
@@ -137,7 +162,7 @@ export const HowItWorks = () => {
                   {/* Center spine */}
                   <div className="w-[16%] flex flex-col items-center">
                     {/* Stage node */}
-                    <div className="relative z-10 w-12 h-12 rounded-full bg-[#fe5102] flex items-center justify-center shadow-lg shadow-[#fe5102]/30 shrink-0 ring-4 ring-[#0d0d0d]">
+                    <div className="relative z-10 w-12 h-12 rounded-full bg-[#fe5102] flex items-center justify-center shadow-lg shadow-[#fe5102]/30 shrink-0 ring-4 ring-[#0d0d0d] transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-110 hover:shadow-[#fe5102]/50">
                       <span className="text-white font-black text-sm">{parseInt(stage.num)}</span>
                     </div>
                     {/* Connecting line going down */}
@@ -171,14 +196,18 @@ export const HowItWorks = () => {
                 </div>
 
                 {/* Card */}
-                <div className="flex-1 p-4 rounded-xl bg-[#141414] border border-white/[0.07] hover:border-[#fe5102]/30 transition-all group">
+                <div data-spotlight className="group card-lift relative overflow-hidden flex-1 p-4 rounded-xl bg-[#141414] border border-white/[0.07] hover:border-[#fe5102]/30">
+                  <span
+                    className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-[#fe5102]/60 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                    aria-hidden="true"
+                  />
                   <div className="flex items-center gap-2 mb-2">
-                    <div className="w-7 h-7 rounded-lg bg-[#fe5102]/10 flex items-center justify-center text-[#fe5102] shrink-0">
+                    <div className="w-7 h-7 rounded-lg bg-[#fe5102]/10 flex items-center justify-center text-[#fe5102] shrink-0 transition-[background-color,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:bg-[#fe5102]/20 group-hover:scale-110">
                       {stage.icon}
                     </div>
                     <span className="text-[10px] font-bold tracking-widest text-[#fe5102]">{stage.num}</span>
                   </div>
-                  <h3 className="font-bold text-white text-sm mb-1 group-hover:text-[#fe5102] transition-colors">
+                  <h3 className="font-bold text-white text-sm mb-1 group-hover:text-[#fe5102] transition-colors duration-300">
                     {stage.title}
                   </h3>
                   <p className="text-xs text-[#6b6b6d] leading-relaxed">{stage.desc}</p>

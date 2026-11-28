@@ -8,6 +8,7 @@ import { FinalCTA } from "@/components/landing/FinalCTA";
 import { Footer } from "@/components/landing/Footer";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { HeroSection } from "@/components/landing/HeroSection";
+import { InteractionLayer } from "@/components/landing/InteractionLayer";
 
 export const metadata = {
   title: "Bid2Build — Web Development Auction Contest",
@@ -33,6 +34,7 @@ export const metadata = {
 export default function Home() {
   return (
     <main className="flex flex-col min-h-screen">
+      <InteractionLayer />
       <LandingHeader />
       <HeroSection />
       <AboutSection />

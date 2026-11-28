@@ -4,7 +4,7 @@ const stats = [
   { value: "25", label: "Maximum Teams", sub: "Limited spots" },
   { value: "3–4", label: "Team Size", sub: "Members per team" },
   { value: "100", label: "Bidding Points", sub: "Per team at start" },
-  { value: "2 hrs", label: "Build Window", sub: "+ 25 min extension" },
+  { value: "2 hrs", label: "Build Window", sub: "2 hrs base; optional bonus" },
 ];
 
 const requirements = [
@@ -58,13 +58,14 @@ export const StatsSection = () => {
           {stats.map((s) => (
             <div
               key={s.label}
-              className="p-5 sm:p-6 rounded-2xl bg-[#0f0f0f] border border-white/[0.07] hover:border-[#fe5102]/25 transition-colors text-center group"
+              data-spotlight
+              className="group card-lift p-5 sm:p-6 rounded-2xl bg-[#0f0f0f] border border-white/[0.07] hover:border-[#fe5102]/25 text-center"
             >
-              <div className="text-3xl sm:text-4xl font-black text-[#fe5102] mb-1 group-hover:scale-110 transition-transform">
+              <div className="text-3xl sm:text-4xl font-black text-[#fe5102] mb-1 transition-transform duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)] group-hover:scale-110">
                 {s.value}
               </div>
               <div className="text-sm font-semibold text-white mb-0.5">{s.label}</div>
-              <div className="text-xs text-[#5a5a5a]">{s.sub}</div>
+              <div className="text-xs text-[#5a5a5a] transition-colors duration-300 group-hover:text-[#7a7a7a]">{s.sub}</div>
             </div>
           ))}
         </div>
@@ -74,14 +75,15 @@ export const StatsSection = () => {
           {requirements.map((r) => (
             <div
               key={r.label}
-              className="flex items-center gap-4 p-4 rounded-xl bg-[#0f0f0f] border border-white/[0.07] hover:border-[#fe5102]/20 transition-colors"
+              data-spotlight
+              className="group flex items-center gap-4 p-4 rounded-xl bg-[#0f0f0f] border border-white/[0.07] hover:border-[#fe5102]/20 transition-[border-color,background-color,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5"
             >
-              <div className="w-9 h-9 rounded-lg bg-[#fe5102]/10 flex items-center justify-center text-[#fe5102] shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-[#fe5102]/10 flex items-center justify-center text-[#fe5102] shrink-0 transition-[background-color,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:bg-[#fe5102]/20 group-hover:scale-110">
                 {r.icon}
               </div>
               <div>
                 <div className="text-sm font-bold text-white">{r.label}</div>
-                <div className="text-xs text-[#5a5a5a]">{r.desc}</div>
+                <div className="text-xs text-[#5a5a5a] transition-colors duration-300 group-hover:text-[#7a7a7a]">{r.desc}</div>
               </div>
             </div>
           ))}

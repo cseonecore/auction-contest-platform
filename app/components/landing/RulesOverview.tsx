@@ -13,7 +13,7 @@ const ruleGroups = [
       "Teams must contain 3–4 members",
       "Teams of 1 or 2 members are not allowed",
       "One team per student",
-      "Maximum of 20 teams overall",
+      "Maximum of 25 teams overall",
       "One designated captain per team",
     ],
   },
@@ -25,12 +25,16 @@ const ruleGroups = [
       </svg>
     ),
     rules: [
-      "Each team starts with 100 bidding points",
-      "Points are deducted only when a team wins",
-      "Losing bids do not consume points",
-      "Unspent points contribute to the evaluation bonus",
-      "Bids are final once placed",
-      "Only the designated captain can log in and bid",
+      "The auction has three rounds.",
+      "Round 1 is for the Easy problem.",
+      "Round 2 is for the Hard problem.",
+      "Round 3 is the final opportunity for teams needing to acquire their second problem.",
+      "Each team starts with 100 bidding points.",
+      "Points are deducted only when a team wins.",
+      "Losing bids do not consume points.",
+      "Unspent points contribute to the evaluation bonus.",
+      "Bids are final once placed.",
+      "Only the designated captain can log in and bid.",
     ],
   },
   {
@@ -41,11 +45,11 @@ const ruleGroups = [
       </svg>
     ),
     rules: [
-      "Build browser-based web applications for both problem statements",
-      "Both problem statements are compulsory to develop",
-      "Any suitable web development framework or language is allowed",
-      "AI coding tools are permitted",
-      "Participants must understand and explain their code",
+      "Teams must develop both problem statements they acquire.",
+      "Applications must be browser-based web applications.",
+      "Any suitable web development framework or language is allowed.",
+      "AI coding tools are permitted.",
+      "Participants must be able to understand and explain their code.",
     ],
   },
   {
@@ -56,11 +60,12 @@ const ruleGroups = [
       </svg>
     ),
     rules: [
-      "Select ONE of your two developed solutions for final submission",
-      "GitHub repository link with source code",
-      "README with project details, instructions, and screenshots",
-      "Deployed Vercel application link (mandatory)",
-      "Required team submission details",
+      "Teams must develop both acquired problems.",
+      "Teams choose ONE of their developed solutions for final submission.",
+      "GitHub repository link with source code for the selected solution.",
+      "README with project details, instructions, and screenshots for the selected solution.",
+      "Deployed Vercel application link (mandatory) for the selected solution.",
+      "Required team submission details.",
     ],
   },
   {
@@ -73,7 +78,7 @@ const ruleGroups = [
     rules: [
       "No copying another team's work",
       "No unauthorized account sharing",
-      "No multiple-device login",
+      "No more than 2 device should login",
       "No manipulation of evaluation or auction systems",
       "No submission unrelated to the assigned problem",
     ],
@@ -108,9 +113,9 @@ export const RulesOverview = () => {
             <a
               href="/documents/bid2build-rulebook.pdf"
               download="Bid2Build-RuleBook.pdf"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#fe5102] text-white font-semibold text-sm hover:bg-[#e54700] transition-all shadow-lg shadow-[#fe5102]/25 hover:-translate-y-0.5 shrink-0"
+              className="btn-shine group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#fe5102] text-white font-semibold text-sm hover:bg-[#e54700] transition-[background-color,box-shadow,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-lg shadow-[#fe5102]/25 hover:-translate-y-0.5 hover:shadow-[#fe5102]/40 active:translate-y-0 active:scale-[0.98] shrink-0"
             >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
+              <svg className="w-4 h-4 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
               Read Complete Rule Book
@@ -123,11 +128,16 @@ export const RulesOverview = () => {
           {ruleGroups.map((group) => (
             <div
               key={group.title}
-              className="p-5 rounded-2xl bg-[#111111] border border-white/[0.07] hover:border-[#fe5102]/25 transition-all group"
+              data-spotlight
+              className="group card-lift relative overflow-hidden p-5 rounded-2xl bg-[#111111] border border-white/[0.07] hover:border-[#fe5102]/25"
             >
+              <span
+                className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-[#fe5102]/60 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                aria-hidden="true"
+              />
               {/* Card header */}
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-9 h-9 rounded-xl bg-[#fe5102]/10 flex items-center justify-center text-[#fe5102] group-hover:bg-[#fe5102]/20 transition-colors shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-[#fe5102]/10 flex items-center justify-center text-[#fe5102] group-hover:bg-[#fe5102]/20 transition-[background-color,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 group-hover:-rotate-3 shrink-0">
                   {group.icon}
                 </div>
                 <h3 className="font-bold text-white text-sm">{group.title}</h3>
@@ -137,7 +147,7 @@ export const RulesOverview = () => {
               <ul className="space-y-2.5">
                 {group.rules.map((rule, i) => (
                   <li key={i} className="flex items-start gap-2.5 text-sm text-[#7a7a7a]">
-                    <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#fe5102]/50 shrink-0" />
+                    <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#fe5102]/50 shrink-0 transition-[background-color,transform] duration-300 group-hover:bg-[#fe5102] group-hover:scale-125" />
                     <span className="leading-relaxed">{rule}</span>
                   </li>
                 ))}
