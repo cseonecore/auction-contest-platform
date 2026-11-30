@@ -73,9 +73,9 @@ export interface CreateAuctionTopicResult {
   topic_id: string
   title: string
   level: 'easy' | 'hard'
-  round: 1 | 2
+  round: 1 | 2 | 3
   starting_bid: number
-  slots: Array<{ slot_id: string; round: 1 | 2 }>
+  slots: Array<{ slot_id: string; round: 1 | 2 | 3 }>
 }
 
 /** Returned by close_slot(). */

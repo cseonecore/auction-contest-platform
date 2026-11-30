@@ -19,7 +19,7 @@ import { useAuction } from "../hooks/useAuction";
 import { useAuctionTimer } from "../hooks/useAuctionTimer";
 import { useAdminAuction } from "@/features/admin/hooks/useAdminAuction";
 import { useAdminAuctionActions } from "@/features/admin/hooks/useAdminAuctionActions";
-import { createAuctionTopic } from "@/features/admin/services/auctionAdminService";
+import { createAuctionTopic, deleteAllTopics } from "@/features/admin/services/auctionAdminService";
 import { AddTopicModal } from "@/features/admin/components/auction/AddTopicModal";
 import { LeaderboardCapsule } from "./LeaderboardCapsule";
 import { rankTeamsByBid } from "../utils/leaderboard";
@@ -44,27 +44,6 @@ function formatClock(seconds: number): string {
 /** Zero-padded two-digit display for progress counts. */
 function pad2(n: number): string {
   return String(Math.max(0, n)).padStart(2, "0");
-}
-
-/**
- * Splits a topic description into a brief (first sentence/paragraph) and
- * the remaining detailed description. The database stores one description
- * column, so the brief is derived — never invented.
- */
-function splitBrief(description: string | null | undefined): {
-  brief: string;
-  detail: string;
-} {
-  const text = (description ?? "").trim();
-  if (!text) return { brief: "", detail: "" };
-
-  const match = text.match(/^[\s\S]*?([.!?)\n])/);
-  if (!match) return { brief: text, detail: "" };
-
-  const end = (match.index ?? 0) + match[0].length;
-  const brief = text.slice(0, end).trim();
-  const detail = text.slice(end).trim();
-  return detail ? { brief, detail } : { brief, detail: "" };
 }
 
 /**
@@ -116,7 +95,15 @@ interface CsvProblemRow {
   description: string;
   level: "easy" | "hard";
   startingBid: number;
+  round: 1 | 2 | 3;
 }
+
+/** Strict per-round question inventory limits. */
+const ROUND_LIMITS: Record<number, number> = {
+  1: 10,
+  2: 10,
+  3: 30,
+};
 
 const MAX_SLOTS = 60;
 
@@ -205,7 +192,7 @@ interface UploadState {
   notice: string | null;
   importing: boolean;
   progress: { done: number; total: number } | null;
-  result: { imported: number; failed: number; errors: string[] } | null;
+  result: { imported: number; failed: number; errors: string[]; perRound?: Record<number, number> } | null;
 }
 
 const EMPTY_UPLOAD: UploadState = {
@@ -222,12 +209,18 @@ const EMPTY_UPLOAD: UploadState = {
 function UploadSlotsModal({
   state,
   capacity,
+  roundLimits,
+  existingPerRound,
+  newPerRound,
   onClose,
   onFile,
   onImport,
 }: {
   state: UploadState;
   capacity: number;
+  roundLimits: Record<number, number>;
+  existingPerRound: Record<number, number>;
+  newPerRound: Record<number, number>;
   onClose: () => void;
   onFile: (file: File) => void;
   onImport: (rows: CsvProblemRow[]) => void;
@@ -251,9 +244,14 @@ function UploadSlotsModal({
             <p className="mt-1 text-xs text-zinc-400">
               Import problem statements from a CSV file. Required columns:
               <span className="font-mono text-zinc-200"> title</span>,
-              <span className="font-mono text-zinc-200"> description</span>.
+              <span className="font-mono text-zinc-200"> description</span>,
+              <span className="font-mono text-zinc-200"> round</span>.
               Optional: <span className="font-mono text-zinc-200">level</span>{" "}
               (easy/hard), <span className="font-mono text-zinc-200">starting_bid</span>.
+            </p>
+            <p className="mt-1 text-[10px] text-zinc-500">
+              Tip: If a title or description contains a comma, wrap that field in
+              double quotes (e.g. <span className="font-mono">"Buy, sell, or rent"</span>).
             </p>
           </div>
           <button
@@ -281,7 +279,7 @@ function UploadSlotsModal({
           <label className="mt-4 block cursor-pointer rounded-xl border border-dashed border-white/15 bg-white/[0.03] px-4 py-6 text-center hover:border-white/30">
             <input
               type="file"
-              accept=".csv,text/csv"
+              accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               disabled={state.importing}
               className="hidden"
               onChange={(e) => {
@@ -294,7 +292,7 @@ function UploadSlotsModal({
               {state.fileName ? state.fileName : "Choose a CSV file"}
             </span>
             <span className="mt-1 block text-[11px] text-zinc-500">
-              Excel (.xlsx) import is planned — please export to CSV.
+              Supports .csv and .xlsx (.xls) files.
             </span>
           </label>
         )}
@@ -310,6 +308,18 @@ function UploadSlotsModal({
                 Capacity remaining: <span className="text-zinc-200">{capacity}</span>
               </span>
             </div>
+            <div className="mt-2 text-[10px] text-zinc-500 flex gap-4">
+              {Object.entries(roundLimits).map(([r, limit]) => {
+                const existing = existingPerRound[Number(r)] ?? 0;
+                const added = newPerRound[Number(r)] ?? 0;
+                const remaining = Math.max(0, limit - existing - added);
+                return (
+                  <span key={r}>
+                    Round {r}: {existing + added}/{limit} ({remaining} left)
+                  </span>
+                );
+              })}
+            </div>
             <div className="mt-2 max-h-40 overflow-y-auto rounded-lg border border-white/10">
               <table className="w-full text-left text-[11px]">
                 <thead className="bg-white/5 text-zinc-500">
@@ -317,6 +327,7 @@ function UploadSlotsModal({
                     <th className="px-3 py-1.5 font-bold">#</th>
                     <th className="px-3 py-1.5 font-bold">Title</th>
                     <th className="px-3 py-1.5 font-bold">Level</th>
+                    <th className="px-3 py-1.5 font-bold">Round</th>
                     <th className="px-3 py-1.5 font-bold">Start</th>
                   </tr>
                 </thead>
@@ -326,6 +337,7 @@ function UploadSlotsModal({
                       <td className="px-3 py-1.5 text-zinc-500">{i + 1}</td>
                       <td className="px-3 py-1.5 truncate max-w-[240px]">{r.title}</td>
                       <td className="px-3 py-1.5 capitalize">{r.level}</td>
+                      <td className="px-3 py-1.5 font-mono">{r.round}</td>
                       <td className="px-3 py-1.5 font-mono">{r.startingBid}</td>
                     </tr>
                   ))}
@@ -352,6 +364,11 @@ function UploadSlotsModal({
               {state.result.imported} imported
               {state.result.failed > 0 ? `, ${state.result.failed} failed` : ""}
             </p>
+            {state.result.perRound && (
+              <p className="mt-1 text-[11px] text-zinc-400">
+                Round 1: {state.result.perRound[1] ?? 0} · Round 2: {state.result.perRound[2] ?? 0} · Round 3: {state.result.perRound[3] ?? 0}
+              </p>
+            )}
             {state.result.errors.length > 0 && (
               <ul className="mt-2 space-y-1 text-rose-300 list-disc list-inside max-h-32 overflow-y-auto">
                 {state.result.errors.map((e, i) => (
@@ -530,14 +547,15 @@ export function AdminAuctionRoom() {
     [pendingQueue, viewedId]
   );
 
-  const totalCount = orderedSlots.length;
+  const totalCount = orderedSlots.filter((s) => s.round === currentRound).length;
 
   const orderedPosition = useCallback(
     (slotId: string): number | null => {
-      const idx = orderedSlots.findIndex((s) => s.id === slotId);
+      const roundSlots = orderedSlots.filter((s) => s.round === currentRound);
+      const idx = roundSlots.findIndex((s) => s.id === slotId);
       return idx >= 0 ? idx + 1 : null;
     },
-    [orderedSlots]
+    [orderedSlots, currentRound]
   );
 
   // ── Timer (server-authoritative, frozen while paused) ───────
@@ -764,26 +782,35 @@ export function AdminAuctionRoom() {
   const handleCsvFile = useCallback(
     async (file: File) => {
       const lower = file.name.toLowerCase();
-      if (lower.endsWith(".xlsx") || lower.endsWith(".xls")) {
+      if (!lower.endsWith(".csv") && !lower.endsWith(".xlsx") && !lower.endsWith(".xls")) {
         setUpload((prev) => ({
           ...prev,
-          error: "Excel (.xlsx) import is planned. Please save the sheet as CSV (comma-separated) and upload again.",
-          rows: [],
-        }));
-        return;
-      }
-      if (!lower.endsWith(".csv")) {
-        setUpload((prev) => ({
-          ...prev,
-          error: "Unsupported file type. Upload a .csv file.",
+          error: "Unsupported file type. Upload a .csv or .xlsx file.",
           rows: [],
         }));
         return;
       }
 
       try {
-        const text = await file.text();
-        const table = parseCsv(text);
+        let table: string[][] = [];
+        if (lower.endsWith(".csv")) {
+          const text = await file.text();
+          table = parseCsv(text);
+        } else {
+          const ExcelJS = await import("exceljs");
+          const wb = new ExcelJS.Workbook();
+          const buf = await file.arrayBuffer();
+          await wb.xlsx.load(buf);
+          const ws = wb.worksheets[0];
+          if (!ws) throw new Error("no sheet");
+          ws.eachRow((row) => {
+            const cells = row.values as any[];
+            // row.values is 1-indexed; drop leading empty
+            const arr = Array.isArray(cells) ? cells.slice(1).map((c) => (c == null ? "" : String(c))) : [];
+            table.push(arr);
+          });
+        }
+
         if (table.length < 2) {
           setUpload((prev) => ({
             ...prev,
@@ -798,12 +825,13 @@ export function AdminAuctionRoom() {
         const descIdx = header.indexOf("description");
         const levelIdx = header.indexOf("level");
         const bidIdx = header.indexOf("starting_bid");
+        const roundIdx = header.indexOf("round");
 
-        if (titleIdx === -1 || descIdx === -1) {
+        if (titleIdx === -1 || descIdx === -1 || roundIdx === -1) {
           setUpload((prev) => ({
             ...prev,
             error:
-              "CSV must contain 'title' and 'description' columns. Optional: 'level', 'starting_bid'.",
+              "File must contain 'title', 'description', and 'round' columns. Optional: 'level', 'starting_bid'. If any field contains a comma, wrap it in double quotes.",
             rows: [],
           }));
           return;
@@ -812,12 +840,24 @@ export function AdminAuctionRoom() {
         const existingTitles = new Set(
           slots.map((s) => s.topic?.title?.toLowerCase()).filter(Boolean) as string[]
         );
-        const capacity = Math.max(0, MAX_SLOTS - slots.length);
+        const totalCapacity = Math.max(0, MAX_SLOTS - slots.length);
+
+        // Count existing topics per round to enforce strict inventory limits.
+        const existingPerRound: Record<number, number> = { 1: 0, 2: 0, 3: 0 };
+        for (const s of slots) {
+          const r = s.round;
+          if (r in existingPerRound) {
+            existingPerRound[r] = (existingPerRound[r] ?? 0) + 1;
+          }
+        }
+
+        // Track how many new questions each round would gain from this import.
+        const newPerRound: Record<number, number> = { 1: 0, 2: 0, 3: 0 };
 
         const rows: CsvProblemRow[] = [];
         const rowErrors: string[] = [];
 
-        for (let i = 1; i < table.length && rows.length < capacity; i++) {
+        for (let i = 1; i < table.length && rows.length < totalCapacity; i++) {
           const cells = table[i];
           const title = (cells[titleIdx] ?? "").trim();
           const description = (cells[descIdx] ?? "").trim();
@@ -829,13 +869,34 @@ export function AdminAuctionRoom() {
             rowErrors.push(`Row ${i + 1}: duplicate title "${title}".`);
             continue;
           }
-          const levelRaw = (cells[levelIdx] ?? "easy").trim().toLowerCase();
+          const levelRaw = (levelIdx >= 0 ? (cells[levelIdx] ?? "easy") : "easy").trim().toLowerCase();
           const level: "easy" | "hard" = levelRaw === "hard" ? "hard" : "easy";
-          const bidRaw = parseInt((cells[bidIdx] ?? "10").trim(), 10);
-          const startingBid = Number.isFinite(bidRaw) && bidRaw > 0 ? bidRaw : 10;
+          const bidRaw = parseInt((bidIdx >= 0 ? (cells[bidIdx] ?? "10") : "10").trim(), 10);
+          const startingBid = Number.isFinite(bidRaw) && bidRaw > 0 ? bidRaw : NaN;
+          if (!Number.isFinite(startingBid)) {
+            rowErrors.push(`Row ${i + 1}: invalid starting_bid.`);
+            continue;
+          }
+          const roundRaw = parseInt((cells[roundIdx] ?? "").trim(), 10);
+          if (![1, 2, 3].includes(roundRaw)) {
+            rowErrors.push(`Row ${i + 1}: invalid round (must be 1, 2, or 3).`);
+            continue;
+          }
+          const round = roundRaw as 1 | 2 | 3;
+
+          const roundLimit = ROUND_LIMITS[round];
+          const projectedRoundCount =
+            (existingPerRound[round] ?? 0) + (newPerRound[round] ?? 0) + 1;
+          if (projectedRoundCount > roundLimit) {
+            rowErrors.push(
+              `Row ${i + 1}: Round ${round} already has ${existingPerRound[round] ?? 0}/${roundLimit} questions and would exceed its limit.`
+            );
+            continue;
+          }
 
           existingTitles.add(title.toLowerCase());
-          rows.push({ title, description, level, startingBid });
+          newPerRound[round] = (newPerRound[round] ?? 0) + 1;
+          rows.push({ title, description, level, startingBid, round });
         }
 
         setUpload((prev) => ({
@@ -870,6 +931,7 @@ export function AdminAuctionRoom() {
 
       let imported = 0;
       const errors: string[] = [];
+      const perRound: Record<number, number> = { 1: 0, 2: 0, 3: 0 };
 
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
@@ -878,10 +940,12 @@ export function AdminAuctionRoom() {
           description: row.description,
           level: row.level,
           starting_bid: row.startingBid,
+          round: row.round,
           slots_count: 1,
         });
         if (res.success) {
           imported++;
+          perRound[row.round] = (perRound[row.round] ?? 0) + 1;
         } else {
           errors.push(`"${row.title}": ${res.error ?? "failed"}`);
         }
@@ -895,7 +959,7 @@ export function AdminAuctionRoom() {
         ...prev,
         importing: false,
         progress: null,
-        result: { imported, failed: errors.length, errors },
+        result: { imported, failed: errors.length, errors, perRound },
       }));
 
       refreshAll();
@@ -903,6 +967,29 @@ export function AdminAuctionRoom() {
     },
     [refreshAll, refreshLive]
   );
+
+  // ── Delete All Topics ─────────────────────────────────────────
+  const handleDeleteAllTopics = useCallback(() => {
+    setConfirm({
+      title: 'Delete All Problem Statements',
+      body:
+        'This will permanently delete ALL auction questions (topics and slots) ' +
+        'from the database. Teams, registrations, wallets, settings, and audit ' +
+        'history will NOT be affected. You can then upload your final question ' +
+        'set from scratch via CSV/Excel. This action cannot be undone.',
+      confirmLabel: 'Delete All Questions',
+      tone: 'danger',
+      run: async () => {
+        const res = await deleteAllTopics();
+        if (res.success) {
+          void refreshAll();
+          void refreshLive();
+          return true;
+        }
+        throw new Error(res.error || 'Failed to delete all topics');
+      },
+    });
+  }, [deleteAllTopics, refreshAll, refreshLive]);
 
   // ── Wins per team — drives the round/qualification analysis ──
   const winsByTeam = useMemo(() => {
@@ -1069,7 +1156,6 @@ export function AdminAuctionRoom() {
 
   // ── Card content pieces ─────────────────────────────────────
   const topic = cardItem?.topic ?? null;
-  const { brief, detail } = splitBrief(topic?.description);
 
   const timerLabel = !liveItem
     ? "Awaiting open"
@@ -1099,6 +1185,15 @@ export function AdminAuctionRoom() {
   const r3Count = orderedSlots.filter(
     (s) => s.round === 3 || s.status === "skipped" || s.status === "unsold"
   ).length;
+
+  const existingPerRound: Record<number, number> = { 1: 0, 2: 0, 3: 0 };
+  for (const s of slots) {
+    const r = s.round;
+    if (r in existingPerRound) {
+      existingPerRound[r] = (existingPerRound[r] ?? 0) + 1;
+    }
+  }
+  const newPerRound: Record<number, number> = { 1: 0, 2: 0, 3: 0 };
 
   return (
     <div className="w-full space-y-6">
@@ -1688,6 +1783,15 @@ export function AdminAuctionRoom() {
 
           <button
             type="button"
+            onClick={handleDeleteAllTopics}
+            disabled={busy}
+            className={BTN_RED}
+          >
+            Delete All Topics
+          </button>
+
+          <button
+            type="button"
             onClick={requestReset}
             disabled={busy}
             className={BTN_NEUTRAL}
@@ -1735,18 +1839,11 @@ export function AdminAuctionRoom() {
                 </div>
               </div>
 
-              {/* Brief statement */}
-              {brief && (
-                <p className="mt-5 text-sm font-semibold leading-relaxed text-zinc-100">
-                  {brief}
+              {/* Full problem statement description — single paragraph */}
+              {topic?.description && (
+                <p className="mt-5 text-sm leading-relaxed text-zinc-300 whitespace-pre-line">
+                  {topic.description}
                 </p>
-              )}
-
-              {/* Detailed description */}
-              {(detail || (!brief && topic.description)) && (
-                <div className="mt-3 max-h-52 overflow-y-auto whitespace-pre-line text-sm leading-relaxed text-zinc-400">
-                  {detail || topic.description}
-                </div>
               )}
               {!topic.description && (
                 <p className="mt-5 text-sm italic text-zinc-600">
@@ -1903,6 +2000,9 @@ export function AdminAuctionRoom() {
       <UploadSlotsModal
         state={upload}
         capacity={Math.max(0, MAX_SLOTS - slots.length)}
+        roundLimits={ROUND_LIMITS}
+        existingPerRound={existingPerRound}
+        newPerRound={newPerRound}
         onClose={closeUpload}
         onFile={handleCsvFile}
         onImport={handleImport}

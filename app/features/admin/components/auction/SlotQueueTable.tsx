@@ -66,6 +66,7 @@ export function SlotQueueTable({
       skipped: slots.filter((s) => s.status === 'skipped').length,
       round1: slots.filter((s) => s.round === 1).length,
       round2: slots.filter((s) => s.round === 2).length,
+      round3: slots.filter((s) => s.round === 3).length,
     };
   }, [slots]);
 
@@ -242,7 +243,7 @@ export function SlotQueueTable({
           {/* Round Filter Tabs */}
           <div className="flex items-center gap-1.5 self-start md:self-auto">
             <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mr-1">Round:</span>
-            {(['all', 1, 2] as const).map((r) => {
+            {(['all', 1, 2, 3] as const).map((r) => {
               const active = roundFilter === r;
               return (
                 <button
@@ -258,7 +259,13 @@ export function SlotQueueTable({
                       : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
                   }`}
                 >
-                  {r === 'all' ? `All (${counts.all})` : r === 1 ? `Round 1 (${counts.round1})` : `Round 2 (${counts.round2})`}
+                  {r === 'all'
+                    ? `All (${counts.all})`
+                    : r === 1
+                    ? `Round 1 (${counts.round1})`
+                    : r === 2
+                    ? `Round 2 (${counts.round2})`
+                    : `Round 3 (${counts.round3})`}
                 </button>
               );
             })}

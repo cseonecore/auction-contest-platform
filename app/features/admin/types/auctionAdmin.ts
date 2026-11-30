@@ -88,7 +88,7 @@ export interface AdminBidWithTeam extends BidRow {
  */
 export interface AdminWonSlotSummary {
   slot_id: string;
-  round: 1 | 2;
+  round: 1 | 2 | 3;
   winning_bid: number;
   topic_id: string;
   topic_title: string;
@@ -107,8 +107,10 @@ export interface AdminTeamAuctionAllocation {
   projected_bonus_points: number; // Math.floor(wallet_balance / 10) per Rule Book §9.8
   round1_slot: AdminWonSlotSummary | null;
   round2_slot: AdminWonSlotSummary | null;
+  round3_slot: AdminWonSlotSummary | null;
   round1_won: boolean;
   round2_won: boolean;
+  round3_won: boolean;
   allocation_completed: boolean; // Both Round 1 and Round 2 won
 }
 
@@ -123,6 +125,7 @@ export interface AuctionOverviewStats {
   total_slots: number;
   round1_slots_total: number;
   round2_slots_total: number;
+  round3_slots_total: number;
   pending_slots: number;
   open_slots: number;
   sold_slots: number;
@@ -167,7 +170,7 @@ export interface ServiceResult<T> {
 }
 
 export type SlotStatusFilter = 'all' | SlotStatus;
-export type SlotRoundFilter = 'all' | 1 | 2;
+export type SlotRoundFilter = 'all' | 1 | 2 | 3;
 export type AuctionTimerStatus = "idle" | "running" | "paused" | "expired" | "completed";
 
 export interface FetchBidsOptions {
@@ -215,6 +218,7 @@ export interface CreateTopicFormValues {
   description: string;
   level: 'easy' | 'hard';
   starting_bid: number;
+  round?: number;
   criterion?: string;
   slots_count?: number;
 }

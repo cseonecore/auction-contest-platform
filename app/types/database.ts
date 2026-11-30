@@ -105,6 +105,7 @@ export interface Database {
         Row: {
           id: string
           level: "easy" | "hard"
+          round: 1 | 2 | 3
           title: string
           description: string | null
           criterion: Json | null
@@ -112,6 +113,7 @@ export interface Database {
         Insert: {
           id?: string
           level: "easy" | "hard"
+          round?: 1 | 2 | 3
           title: string
           description?: string | null
           criterion?: Json | null
@@ -119,6 +121,7 @@ export interface Database {
         Update: {
           id?: string
           level?: "easy" | "hard"
+          round?: 1 | 2 | 3
           title?: string
           description?: string | null
           criterion?: Json | null
@@ -467,6 +470,7 @@ export interface Database {
           p_starting_bid?: number
           p_criterion?: Json | null
           p_slots_count?: number
+           p_round?: number | null
         }
         Returns: Json
       }

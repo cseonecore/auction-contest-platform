@@ -82,7 +82,7 @@ interface RawTeamAllocationQueryResult {
   wallets: { balance: number } | { balance: number }[] | null;
   won_slots: Array<{
     id: string;
-    round: 1 | 2;
+    round: 1 | 2 | 3;
     current_bid: number;
     topic: {
       id: string;
@@ -180,6 +180,7 @@ export async function fetchAllSlotsWithDetails(): Promise<ServiceResult<AdminSlo
         topic: raw.topic ?? {
           id: raw.topic_id,
           level: raw.round === 1 ? 'easy' : 'hard',
+          round: raw.round,
           title: 'Unknown Topic',
           description: null,
           criterion: null,
@@ -258,6 +259,7 @@ export async function fetchSlotById(
       topic: raw.topic ?? {
         id: raw.topic_id,
         level: raw.round === 1 ? 'easy' : 'hard',
+        round: raw.round,
         title: 'Unknown Topic',
         description: null,
         criterion: null,
@@ -410,6 +412,7 @@ export async function fetchTeamWalletAllocations(): Promise<
       const wonList = Array.isArray(team.won_slots) ? team.won_slots : [];
       const r1Won = wonList.find((s) => s.round === 1);
       const r2Won = wonList.find((s) => s.round === 2);
+      const r3Won = wonList.find((s) => s.round === 3);
 
       const round1Slot: AdminWonSlotSummary | null = r1Won
         ? {
@@ -433,11 +436,24 @@ export async function fetchTeamWalletAllocations(): Promise<
           }
         : null;
 
+      const round3Slot: AdminWonSlotSummary | null = r3Won
+        ? {
+            slot_id: r3Won.id,
+            round: 3,
+            winning_bid: r3Won.current_bid,
+            topic_id: r3Won.topic?.id ?? '',
+            topic_title: r3Won.topic?.title ?? 'Round 3 Topic',
+            topic_level: r3Won.topic?.level ?? 'easy',
+          }
+        : null;
+
       const round1Won = !!round1Slot;
       const round2Won = !!round2Slot;
+      const round3Won = !!round3Slot;
       const allocationCompleted = round1Won && round2Won;
       const totalSpent =
-        (round1Slot?.winning_bid ?? 0) + (round2Slot?.winning_bid ?? 0);
+        (round1Slot?.winning_bid ?? 0) + (round2Slot?.winning_bid ?? 0) +
+        (round3Slot?.winning_bid ?? 0);
       const projectedBonus = calculateBonusPoints(balance);
 
       return {
@@ -448,8 +464,10 @@ export async function fetchTeamWalletAllocations(): Promise<
         projected_bonus_points: projectedBonus,
         round1_slot: round1Slot,
         round2_slot: round2Slot,
+        round3_slot: round3Slot,
         round1_won: round1Won,
         round2_won: round2Won,
+        round3_won: round3Won,
         allocation_completed: allocationCompleted,
       };
     });
@@ -556,6 +574,7 @@ export async function fetchAuctionOverviewStats(): Promise<
 
     const round1Slots = slots.filter((s) => s.round === 1);
     const round2Slots = slots.filter((s) => s.round === 2);
+    const round3Slots = slots.filter((s) => s.round === 3);
     const pendingSlots = slots.filter((s) => s.status === 'pending');
     const openSlots = slots.filter((s) => s.status === 'open');
     const soldSlots = slots.filter((s) => s.status === 'sold');
@@ -569,16 +588,17 @@ export async function fetchAuctionOverviewStats(): Promise<
 
     const completedTeams = teams.filter((t) => t.allocation_completed).length;
     const partialTeams = teams.filter(
-      (t) => t.round1_won !== t.round2_won
+      (t) => t.round1_won !== t.round2_won || t.round3_won !== t.round2_won
     ).length;
     const noAllocTeams = teams.filter(
-      (t) => !t.round1_won && !t.round2_won
+      (t) => !t.round1_won && !t.round2_won && !t.round3_won
     ).length;
 
     const stats: AuctionOverviewStats = {
       total_slots: slots.length,
       round1_slots_total: round1Slots.length,
       round2_slots_total: round2Slots.length,
+      round3_slots_total: round3Slots.length,
       pending_slots: pendingSlots.length,
       open_slots: openSlots.length,
       sold_slots: soldSlots.length,
@@ -683,6 +703,50 @@ export async function resetAuction(): Promise<ServiceResult<ResetAuctionResult>>
 }
 
 /**
+ * Admin action to delete ALL auction topics and their associated slots.
+ * This is a destructive operation — it clears the entire question inventory
+ * so a fresh CSV/Excel upload can be done from scratch.
+ * Teams, registrations, wallets, settings, and audit history are untouched.
+ */
+export async function deleteAllTopics(): Promise<ServiceResult<{ deleted: number }>> {
+  try {
+    // Delete slots first (foreign key dependency), then topics
+    const { error: slotsError } = await supabase.from('slots').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+
+    if (slotsError) {
+      return {
+        success: false,
+        error: slotsError.message || 'Failed to delete auction slots',
+      };
+    }
+
+    const { data, error: topicsError } = await supabase
+      .from('topics')
+      .delete()
+      .neq('id', '00000000-0000-0000-0000-000000000000')
+      .select('id');
+
+    if (topicsError) {
+      return {
+        success: false,
+        error: topicsError.message || 'Failed to delete auction topics',
+      };
+    }
+
+    const deleted = Array.isArray(data) ? data.length : 0;
+
+    return {
+      success: true,
+      data: { deleted },
+    };
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : 'Unexpected error deleting all topics';
+    return { success: false, error: message };
+  }
+}
+
+/**
  * Admin action to create a new auction topic and its associated slot(s) atomically.
  * Calls RPC `create_auction_topic(...)`.
  */
@@ -718,6 +782,7 @@ export async function createAuctionTopic(
       p_starting_bid: Math.floor(startingBid),
       p_criterion: criterionJson,
       p_slots_count: values.slots_count || 1,
+      p_round: values.round ?? null,
     });
 
     if (error) {
