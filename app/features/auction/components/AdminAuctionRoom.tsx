@@ -688,6 +688,16 @@ export function AdminAuctionRoom() {
     [feedback]
   );
 
+  // True when the last successful feedback was a round switch — meaning
+  // the session moved to Round 2 or Round 3 and the first pending slot
+  // in that round should be auto-opened.
+  const isRoundSwitchFeedback = useMemo(
+    () =>
+      feedback?.type === 'success' &&
+      /Auction transitioned to Round/i.test(feedback.message ?? ''),
+    [feedback]
+  );
+
   // Auto-complete the transition after an advance: open the next slot
   // after the 3-second backend delay. Works for all rounds.
   useEffect(() => {
@@ -707,20 +717,19 @@ export function AdminAuctionRoom() {
   }, [isAdvanceFeedback, actions.completeNextTransition]);
 
   // Auto-progression: once a slot is finalized (closed / sold / skipped)
-  // and there are pending slots in the current round, automatically
-  // advance to the next slot and open it after the delay. This removes the
-  // need for a manual "Next" click and makes auto-open consistent across
-  // rounds 1, 2 and 3.
+  // and the live slot has cleared, automatically advance to the next slot
+  // and open it after the delay. Works for all rounds (1, 2, and 3).
+  //
+  // `liveItem` is a dependency so the effect re-runs when the live slot
+  // clears after `refreshLive()` — this covers the timing gap where the
+  // feedback arrives while `isLive` is still true from the previous state.
   useEffect(() => {
-    if (isLive) return;
     if (transitionState !== 'idle') return;
     if (!sessionActive) return;
     if (pendingQueue.length === 0) return;
     if (!isFinalizedFeedback) return;
+    if (isLive) return; // wait for the current live slot to fully clear
 
-    if (transitionTimeoutRef.current) {
-      clearTimeout(transitionTimeoutRef.current);
-    }
     setTransitionStartTime(Date.now());
     setTransitionState('advancing');
     transitionTimeoutRef.current = setTimeout(async () => {
@@ -734,13 +743,51 @@ export function AdminAuctionRoom() {
       transitionTimeoutRef.current = null;
     }, 500);
   }, [
+    isFinalizedFeedback,
     isLive,
     transitionState,
     sessionActive,
     pendingQueue.length,
-    isFinalizedFeedback,
+    liveItem, // re-run when the live slot clears after refresh
     actions.advance,
     actions.completeNextTransition,
+  ]);
+
+  // Auto-open the first pending slot after switching rounds (1 → 2 → 3).
+  // Without this the admin is left staring at "Round X complete" with no
+  // active slot and must click manually.
+  useEffect(() => {
+    if (!isRoundSwitchFeedback) return;
+    if (!sessionActive) return;
+    if (pendingQueue.length === 0) return;
+    if (isLive) return;
+    if (transitionState !== 'idle') return;
+    if (transitionTimeoutRef.current) {
+      clearTimeout(transitionTimeoutRef.current);
+    }
+
+    setTransitionStartTime(Date.now());
+    setTransitionState('advancing');
+    transitionTimeoutRef.current = setTimeout(async () => {
+      const firstPending = pendingQueue[0];
+      if (firstPending) {
+        const ok = await actions.openBidding(firstPending.id);
+        if (ok) {
+          setTransitionState('idle');
+          setTransitionStartTime(null);
+          transitionTimeoutRef.current = null;
+          void refreshLive();
+        }
+      }
+    }, 1000);
+  }, [
+    isRoundSwitchFeedback,
+    isLive,
+    transitionState,
+    sessionActive,
+    pendingQueue.length,
+    actions.openBidding,
+    refreshLive,
   ]);
 
   // Clean up timeout on unmount.
