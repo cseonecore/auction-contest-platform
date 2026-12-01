@@ -325,7 +325,7 @@ export function ActiveSlotController({
                 No Slot Currently Open for Bidding
               </h2>
               <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 leading-relaxed">
-                Per Rule Book §5.1, only one slot may be open for bidding at any given time. Select a pending slot below to launch the next 10-second opening bidding window.
+                Per Rule Book §5.1, only one slot may be open for bidding at any given time. Select a pending slot below to launch the next 20-second opening bidding window.
               </p>
             </div>
 

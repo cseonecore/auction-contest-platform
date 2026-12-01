@@ -11,12 +11,20 @@ insert into public.settings (key, value)
 values 
   ('min_bid', '10'::jsonb),
   ('min_raise', '10'::jsonb),
-  ('opening_window_seconds', '10'::jsonb),
+  ('opening_window_seconds', '20'::jsonb),
   ('timer_extension_seconds', '5'::jsonb),
   ('starting_wallet_balance', '100'::jsonb),
   ('bonus_points_rate', '{"points": 1, "per_unspent": 3}'::jsonb)
 on conflict (key) do update
 set value = excluded.value;
+
+-- Temporarily disable the per-round topic cap so seed rows can be (re)inserted
+-- even when a round is already full. Re-enabled below (only if it exists).
+do $$ begin
+  if exists (select 1 from pg_trigger where tgname = 'trg_topic_round_limits') then
+    alter table public.topics disable trigger trg_topic_round_limits;
+  end if;
+end $$;
 
 
 -- 2. Easy Topics (Round 1)
@@ -107,6 +115,16 @@ values
    'Early alerts, evacuation guidance, volunteer coordination.', 
    '{"focus": "Alert reliability, low-connectivity support, coordination flow"}'::jsonb)
 on conflict (id) do nothing;
+
+-- Persist the round on (possibly pre-existing) seeded topics.
+update public.topics set round = 1 where level = 'easy';
+update public.topics set round = 2 where level = 'hard';
+
+do $$ begin
+  if exists (select 1 from pg_trigger where tgname = 'trg_topic_round_limits') then
+    alter table public.topics enable trigger trg_topic_round_limits;
+  end if;
+end $$;
 
 
 -- 4. Create Slots (2 slots per topic)

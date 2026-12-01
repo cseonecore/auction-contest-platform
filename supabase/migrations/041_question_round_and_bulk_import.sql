@@ -64,6 +64,12 @@ begin
       raise exception 'Invalid round %', v_round;
   end case;
 
+  -- Allow idempotent re-inserts of an already-existing topic (e.g. when
+  -- re-running seed migrations) without tripping the per-round cap.
+  if exists (select 1 from public.topics t where t.id = new.id) then
+    return new;
+  end if;
+
   select count(*) into v_count
   from public.topics t
   where t.round = v_round;

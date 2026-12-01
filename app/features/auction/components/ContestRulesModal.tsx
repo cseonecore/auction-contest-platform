@@ -56,7 +56,7 @@ export function ContestRulesModal({ isOpen, onClose }: ContestRulesModalProps) {
               <strong className="text-white block font-semibold mb-0.5">
                 Opening Window &amp; Dynamic Timer Extension (§5.2)
               </strong>
-              When an auction slot opens, a 10-second opening window begins. Each valid bid extends the countdown clock by 5 seconds. If the timer reaches 0 without a bid, the slot is marked UNSOLD.
+              When an auction slot opens, a 20-second opening window begins. Each valid bid extends the countdown clock by 5 seconds. If the timer reaches 0 without a bid, the slot is marked UNSOLD.
             </div>
           </div>
 

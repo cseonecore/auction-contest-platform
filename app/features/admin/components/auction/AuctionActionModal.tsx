@@ -82,7 +82,7 @@ export function AuctionActionModal({
           confirmBg: 'bg-emerald-600 hover:bg-emerald-700 text-white',
           description: (
             <>
-              Opening this slot initiates the <strong className="text-zinc-900 dark:text-zinc-100">10-second live bidding window</strong>. Teams can submit opening bids starting at the configured minimum points below.
+              Opening this slot initiates the <strong className="text-zinc-900 dark:text-zinc-100">20-second live bidding window</strong>. Teams can submit opening bids starting at the configured minimum points below.
             </>
           ),
           notes: 'Only one slot may be active in the contest at any time (enforced on database level).',

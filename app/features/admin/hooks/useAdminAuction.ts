@@ -332,7 +332,7 @@ export function useAdminAuction(
 
         setActionFeedback({
           type: 'success',
-          message: `Slot opened successfully! 10-second bidding window is active (starting bid: ${startingBid} pts).`,
+          message: `Slot opened successfully! 20-second bidding window is active (starting bid: ${startingBid} pts).`,
         });
 
         setRefreshTrigger((prev) => prev + 1);

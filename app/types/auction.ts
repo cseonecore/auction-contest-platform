@@ -189,7 +189,7 @@ export interface AuctionSettings {
 export const DEFAULT_AUCTION_SETTINGS: AuctionSettings = {
   min_bid: 10,
   min_raise: 10,
-  opening_window_seconds: 10,
+  opening_window_seconds: 20,
   timer_extension_seconds: 3,
   starting_balance: 100,
   bonus_points_per: 10,

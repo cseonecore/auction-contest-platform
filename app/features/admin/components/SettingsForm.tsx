@@ -20,7 +20,7 @@ import { ConfirmModal } from './ConfirmModal';
 const DEFAULT_FORM_VALUES: SettingsFormValues = {
   min_bid: 10,
   min_raise: 10,
-  opening_window_seconds: 10,
+  opening_window_seconds: 20,
   timer_extension_seconds: 5,
   starting_wallet_balance: 1000,
   bonus_points_rate: 0.1,

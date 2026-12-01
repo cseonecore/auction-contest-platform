@@ -738,7 +738,9 @@ export function AdminAuctionRoom() {
   // feedback arrives while `isLive` is still true from the previous state.
   useEffect(() => {
     if (transitionState !== 'idle') return;
-    if (!sessionActive) return;
+    // Allow auto-progression in rounds 2/3 even when the session status is
+    // "completed" (round 1 finished) as long as there is still work to do.
+    if (!sessionActive && pendingQueue.length === 0 && !activeSlot) return;
     if (pendingQueue.length === 0) return;
     if (!isFinalizedFeedback) return;
     if (isLive) return; // wait for the current live slot to fully clear
@@ -761,6 +763,7 @@ export function AdminAuctionRoom() {
     transitionState,
     sessionActive,
     pendingQueue.length,
+    activeSlot,
     liveItem, // re-run when the live slot clears after refresh
     actions.advance,
     actions.completeNextTransition,
@@ -771,7 +774,9 @@ export function AdminAuctionRoom() {
   // active slot and must click manually.
   useEffect(() => {
     if (!isRoundSwitchFeedback) return;
-    if (!sessionActive) return;
+    // Allow auto-open after switching rounds even when the previous round
+    // left the session in "completed" status.
+    if (!sessionActive && pendingQueue.length === 0 && !activeSlot) return;
     if (pendingQueue.length === 0) return;
     if (isLive) return;
     if (transitionState !== 'idle') return;
@@ -799,6 +804,7 @@ export function AdminAuctionRoom() {
     transitionState,
     sessionActive,
     pendingQueue.length,
+    activeSlot,
     actions.openBidding,
     refreshLive,
   ]);
@@ -2073,7 +2079,63 @@ export function AdminAuctionRoom() {
           )}
         </section>
 
-        {/* 3 ─ Live leaderboard */}
+        {/* 2.5 ─ Uploaded questions (admin view only) — kept after a round,
+           labeled Complete; Reset Slot clears the labels so the same set can
+           be reused without re-uploading the CSV. */}
+       <section className="mt-7 rounded-2xl border border-white/10 bg-[#17181c] p-5 sm:p-6">
+         <div className="mb-4 flex items-center justify-between">
+           <h2 className="text-lg font-black tracking-tight text-white sm:text-xl">
+             Uploaded Questions
+           </h2>
+           <span className="text-[11px] font-medium text-zinc-500">
+             {orderedSlots.length} total ·{" "}
+             {
+               orderedSlots.filter((s) =>
+                 ["sold", "skipped", "unsold", "closed"].includes(s.status)
+               ).length
+             }{" "}
+             complete
+           </span>
+         </div>
+         {orderedSlots.length === 0 ? (
+           <p className="rounded-xl border border-white/10 bg-white/[0.02] px-4 py-6 text-center text-xs text-zinc-500">
+             No questions uploaded yet. Use Upload Slots to import a CSV.
+           </p>
+         ) : (
+           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+             {orderedSlots.map((s) => {
+               const isComplete = ["sold", "skipped", "unsold", "closed"].includes(
+                 s.status
+               );
+               return (
+                 <div
+                   key={s.id}
+                   className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+                     isComplete
+                       ? "border-emerald-500/30 bg-emerald-950/20"
+                       : "border-white/10 bg-white/[0.02]"
+                   }`}
+                 >
+                   <span className="truncate font-medium text-zinc-200">
+                     {s.topic?.title ?? `Slot ${s.id.slice(0, 6)}`}
+                   </span>
+                   <span
+                     className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${
+                       isComplete
+                         ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                         : "bg-zinc-800 text-zinc-400"
+                     }`}
+                   >
+                     {isComplete ? "Complete" : s.status}
+                   </span>
+                 </div>
+               );
+             })}
+           </div>
+         )}
+       </section>
+
+       {/* 3 ─ Live leaderboard */}
         <div className="mt-7">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg font-black tracking-tight text-white sm:text-xl">

@@ -107,6 +107,12 @@ create index if not exists idx_slots_session on public.slots (session_id);
 -- 3. Idempotent seed of the 20 problem statements
 --    (same identifiers as migration 008)
 -- ─────────────────────────────────────────────────────────────
+do $$ begin
+  if exists (select 1 from pg_trigger where tgname = 'trg_topic_round_limits') then
+    alter table public.topics disable trigger trg_topic_round_limits;
+  end if;
+end $$;
+
 insert into public.topics (id, level, title, description, criterion)
 values
   ('11111111-0001-4000-8000-000000000001', 'easy', 'Campus Life Tech',
@@ -170,6 +176,15 @@ values
    'Early alerts, evacuation guidance, volunteer coordination.',
    '{"focus": "Alert reliability, low-connectivity support, coordination flow"}'::jsonb)
 on conflict (id) do nothing;
+
+update public.topics set round = 1 where level = 'easy';
+update public.topics set round = 2 where level = 'hard';
+
+do $$ begin
+  if exists (select 1 from pg_trigger where tgname = 'trg_topic_round_limits') then
+    alter table public.topics enable trigger trg_topic_round_limits;
+  end if;
+end $$;
 
 
 -- ─────────────────────────────────────────────────────────────
@@ -473,7 +488,7 @@ insert into public.settings (key, value)
 values
   ('min_bid', '10'::jsonb),
   ('min_raise', '10'::jsonb),
-  ('opening_window_seconds', '10'::jsonb),
+  ('opening_window_seconds', '20'::jsonb),
   ('timer_extension_seconds', '5'::jsonb),
   ('starting_wallet_balance', '100'::jsonb),
   ('bonus_points_rate', '{"points": 1, "per_unspent": 3}'::jsonb),
