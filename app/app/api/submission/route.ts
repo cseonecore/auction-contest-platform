@@ -284,62 +284,6 @@ export async function POST(request: Request) {
       // will be updated rather than creating a duplicate.
     }
 
-    // ── RULE: Both problem statements must be developed before final submission ──
-    // Fetch the team's assigned problems (won slots) and check if they have
-    // any recorded submission (even non-approved) for BOTH problem statements.
-    // This ensures the team has developed solutions for both before submitting.
-    const { data: teamWonSlots, error: wonSlotsErr } = await service
-      .from("slots")
-      .select("id, topic_id, round, status")
-      .eq("winner_team_id", teamId)
-      .eq("status", "sold");
-
-    if (wonSlotsErr) {
-      return NextResponse.json(
-        { error: "Failed to load assigned questions." },
-        { status: 500 }
-      );
-    }
-
-    // Build a set of which slots the team has any non-rejected submission for
-    const { data: allTeamSubmissions, error: allSubsErr } = await service
-      .from("submissions")
-      .select("slot_id")
-      .eq("team_id", teamId)
-      .neq("status", "rejected");
-
-    if (allSubsErr) {
-      return NextResponse.json(
-        { error: "Failed to verify problem development status." },
-        { status: 500 }
-      );
-    }
-
-    const teamProblemSlots = new Set(
-      (allTeamSubmissions || []).map((s: { slot_id: string }) => s.slot_id)
-    );
-
-    // A team has "developed" a problem statement if they have any non-rejected
-    // submission for either of their won slots. Check both slots.
-    const problem1Slot = teamWonSlots?.[0]?.id;
-    const problem2Slot = teamWonSlots?.[1]?.id;
-
-    if (problem1Slot && problem2Slot) {
-      const developed1 = teamProblemSlots.has(problem1Slot);
-      const developed2 = teamProblemSlots.has(problem2Slot);
-
-      if (!developed1 || !developed2) {
-        return NextResponse.json(
-          {
-            error:
-              "Both problem statements must be developed before submitting a final solution. " +
-              "Your team must develop solutions for both problem statements, then select one for final evaluation.",
-          },
-          { status: 403 }
-        );
-      }
-    }
-
     // Verify auction slots won by this team
     const { data: wonSlots, error: slotsErr } = await service
       .from("slots")
