@@ -534,7 +534,7 @@ export async function fetchAuctionAuditLogs(
     return { success: true, data: auditEvents };
   } catch (err) {
     const message =
-      err instanceof Error ? err.message : 'Unexpected error fetching audit logs';
+      err instanceof Error ? err.message : 'Unexpected error fetching auction audit logs';
     return { success: false, error: message };
   }
 }
@@ -707,11 +707,38 @@ export async function resetAuction(): Promise<ServiceResult<ResetAuctionResult>>
  * This is a destructive operation — it clears the entire question inventory
  * so a fresh CSV/Excel upload can be done from scratch.
  * Teams, registrations, wallets, settings, and audit history are untouched.
+ *
+ * Deletion order matters: bids and submissions reference slots WITHOUT
+ * ON DELETE CASCADE, so they must be removed before slots. Slots reference
+ * topics WITHOUT ON DELETE CASCADE, so they must be removed before topics.
  */
 export async function deleteAllTopics(): Promise<ServiceResult<{ deleted: number }>> {
   try {
-    // Delete slots first (foreign key dependency), then topics
-    const { error: slotsError } = await supabase.from('slots').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    // 1. Delete bids first (references slots without CASCADE)
+    const { error: bidsError } = await supabase.from('bids').delete().neq('id', '00000000-0000-0000-000000000000');
+
+    if (bidsError) {
+      return {
+        success: false,
+        error: bidsError.message || 'Failed to delete auction bids',
+      };
+    }
+
+    // 2. Delete submissions next (references slots without CASCADE)
+    const { error: submissionsError } = await supabase
+      .from('submissions')
+      .delete()
+      .neq('id', '00000000-0000-0000-000000000000');
+
+    if (submissionsError) {
+      return {
+        success: false,
+        error: submissionsError.message || 'Failed to delete auction submissions',
+      };
+    }
+
+    // 3. Delete slots (references topics without CASCADE)
+    const { error: slotsError } = await supabase.from('slots').delete().neq('id', '00000000-0000-0000-000000000000');
 
     if (slotsError) {
       return {
@@ -720,10 +747,11 @@ export async function deleteAllTopics(): Promise<ServiceResult<{ deleted: number
       };
     }
 
+    // 4. Delete topics last
     const { data, error: topicsError } = await supabase
       .from('topics')
       .delete()
-      .neq('id', '00000000-0000-0000-0000-000000000000')
+      .neq('id', '00000000-0000-0000-000000000000')
       .select('id');
 
     if (topicsError) {
@@ -954,4 +982,3 @@ export function subscribeToAuctionRealtime(
 
   return { unsubscribe, channel };
 }
-
