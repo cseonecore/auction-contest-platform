@@ -560,15 +560,6 @@ export default function ProfilePage() {
                           </h3>
                         </div>
                         <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                          <span
-                            className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${
-                              prob.difficulty?.toLowerCase() === "hard"
-                                ? "bg-purple-500/20 text-purple-300 border border-purple-500/30"
-                                : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                            }`}
-                          >
-                            {prob.difficulty || "Easy"}
-                          </span>
                           <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
                             {prob.status === "sold" ? "Acquired" : prob.status}
                           </span>
