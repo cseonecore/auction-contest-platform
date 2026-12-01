@@ -650,35 +650,9 @@ export function AdminAuctionRoom() {
     'idle'
   );
   const [transitionStartTime, setTransitionStartTime] = useState<number | null>(null);
-  const [transitionTimeoutRef, setTransitionTimeoutRef] = useState<NodeJS.Timeout | null>(null);
-
-  // When the advance action succeeds and the session status is 'advancing',
-  // schedule the automatic transition after the 3-second delay.
-  useEffect(() => {
-    if (feedback?.type === 'success' && session?.status === 'advancing') {
-      // Clear any existing timeout
-      if (transitionTimeoutRef) {
-        clearTimeout(transitionTimeoutRef);
-      }
-      setTransitionStartTime(Date.now());
-      const newTimeout = setTimeout(async () => {
-        setTransitionState('completed');
-        void actions.completeNextTransition();
-        setTransitionState('idle');
-        setTransitionStartTime(null);
-      }, 3500);
-      setTransitionTimeoutRef(newTimeout);
-    }
-  }, [feedback, session?.status, transitionTimeoutRef, actions.completeNextTransition]);
-
-  // Clean up timeout on unmount or when feedback/state changes away
-  useEffect(() => {
-    return () => {
-      if (transitionTimeoutRef) {
-        clearTimeout(transitionTimeoutRef);
-      }
-    };
-  }, [transitionTimeoutRef]);
+  // Use a ref (not state) for the timeout so rescheduling it does not
+  // trigger re-renders / effect re-runs that would restart the timer.
+  const transitionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // ── Derived: display number ────────────────────────────────
   const viewedNumber = viewedSlot
@@ -689,6 +663,94 @@ export function AdminAuctionRoom() {
     : viewedNumber;
   const cardItem = liveItem ?? viewedSlot;
   const isLive = !!liveItem;
+
+  // ── Auto-advance / auto-progression ────────────────────────
+  // True when the last successful feedback was an advance action.
+  // We key off this instead of `session.status === 'advancing'` because
+  // the backend `advance_auction()` returns session_status 'advancing'
+  // in its JSON result but does NOT persist it to the sessions table,
+  // so `get_live_auction_state()` never reports 'advancing'. Using the
+  // feedback makes auto-open work reliably for all rounds (1, 2, and 3).
+  const isAdvanceFeedback = useMemo(
+    () =>
+      feedback?.type === 'success' &&
+      /Advanced to the next auction item/i.test(feedback.message ?? ''),
+    [feedback]
+  );
+
+  // True when the last successful feedback was a slot close / sold /
+  // skipped / finalized action — meaning a slot was just settled and the
+  // next one can be advanced to automatically.
+  const isFinalizedFeedback = useMemo(
+    () =>
+      feedback?.type === 'success' &&
+      /(closed|sold|skipped|finalized)/i.test(feedback.message ?? ''),
+    [feedback]
+  );
+
+  // Auto-complete the transition after an advance: open the next slot
+  // after the 3-second backend delay. Works for all rounds.
+  useEffect(() => {
+    if (!isAdvanceFeedback) return;
+
+    if (transitionTimeoutRef.current) {
+      clearTimeout(transitionTimeoutRef.current);
+    }
+    setTransitionStartTime(Date.now());
+    transitionTimeoutRef.current = setTimeout(async () => {
+      setTransitionState('completed');
+      void actions.completeNextTransition();
+      setTransitionState('idle');
+      setTransitionStartTime(null);
+      transitionTimeoutRef.current = null;
+    }, 3500);
+  }, [isAdvanceFeedback, actions.completeNextTransition]);
+
+  // Auto-progression: once a slot is finalized (closed / sold / skipped)
+  // and there are pending slots in the current round, automatically
+  // advance to the next slot and open it after the delay. This removes the
+  // need for a manual "Next" click and makes auto-open consistent across
+  // rounds 1, 2 and 3.
+  useEffect(() => {
+    if (isLive) return;
+    if (transitionState !== 'idle') return;
+    if (!sessionActive) return;
+    if (pendingQueue.length === 0) return;
+    if (!isFinalizedFeedback) return;
+
+    if (transitionTimeoutRef.current) {
+      clearTimeout(transitionTimeoutRef.current);
+    }
+    setTransitionStartTime(Date.now());
+    setTransitionState('advancing');
+    transitionTimeoutRef.current = setTimeout(async () => {
+      const advanced = await actions.advance();
+      if (advanced) {
+        await new Promise((resolve) => setTimeout(resolve, 3500));
+        void actions.completeNextTransition();
+      }
+      setTransitionState('idle');
+      setTransitionStartTime(null);
+      transitionTimeoutRef.current = null;
+    }, 500);
+  }, [
+    isLive,
+    transitionState,
+    sessionActive,
+    pendingQueue.length,
+    isFinalizedFeedback,
+    actions.advance,
+    actions.completeNextTransition,
+  ]);
+
+  // Clean up timeout on unmount.
+  useEffect(() => {
+    return () => {
+      if (transitionTimeoutRef.current) {
+        clearTimeout(transitionTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const viewedIndex = pendingQueue.findIndex((s) => s.id === viewedId);
   const canPrevious = !isLive && viewedIndex > 0;

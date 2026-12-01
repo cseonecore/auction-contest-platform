@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDbClient } from "@/lib/supabaseServer";
 import { cookies } from "next/headers";
+import { getBranchFromUsn } from "@/lib/usn";
 
 export async function GET(request: Request) {
   try {
@@ -247,11 +248,7 @@ export async function GET(request: Request) {
       const usnMatch = email.match(/^([^@]+)@/);
       const usn = usnMatch ? usnMatch[1].toUpperCase() : `4MT24CS00${index + 1}`;
 
-      let branch = "CSE";
-      if (usn.includes("CS")) branch = "CSE";
-      else if (usn.includes("IS")) branch = "ISE";
-      else if (usn.includes("EC")) branch = "ECE";
-      else if (usn.includes("AI")) branch = "AIML";
+      const branch = getBranchFromUsn(usn);
 
       const isCaptain = team.captain_id ? m.id === team.captain_id : index === 0;
 
