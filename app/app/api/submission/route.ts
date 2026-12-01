@@ -326,101 +326,13 @@ export async function POST(request: Request) {
     }
 
     if (existing) {
-      // Validate state transition using authoritative state rules
-      const transition = validateSubmissionStateTransition(existing.status, "update");
-      if (!transition.allowed) {
-        return NextResponse.json(
-          {
-            error:
-              existing.status === "rejected" && existing.judge_notes
-                ? `${transition.error} (Judge note: "${existing.judge_notes}")`
-                : transition.error,
-          },
-          { status: 403 }
-        );
-      }
-
-      // Update existing unapproved submission (strictly updates code URLs and timestamp)
-      // Concurrency safeguard: Conditional atomic update at database statement level.
-      // Prevents participant update from overwriting an approved/rejected status if a judge
-      // approved or rejected concurrently between the read above and this update.
-      const updatePayload = {
-        repository_url: repoUrl.trim(),
-        live_url: liveUrl?.trim() || null,
-        submitted_at: serverTimeIso,
-        status: "submitted",
-      };
-
-      const { data: updated, error: updateErr } = await service
-        .from("submissions")
-        .update(updatePayload)
-        .eq("id", existing.id)
-        .eq("team_id", teamId)
-        .in("status", [...EDITABLE_SUBMISSION_STATUSES])
-        .select()
-        .maybeSingle();
-
-      if (updateErr) {
-        return NextResponse.json(
-          { error: "Failed to update submission. Please try again." },
-          { status: 500 }
-        );
-      }
-
-      if (!updated) {
-        // Concurrency conflict: 0 rows updated because the submission status or ownership
-        // changed concurrently between initial read and statement execution.
-        const { data: latest } = await service
-          .from("submissions")
-          .select("id, status, team_id, judge_notes")
-          .eq("id", existing.id)
-          .maybeSingle();
-
-        if (latest?.status === "approved") {
-          return NextResponse.json(
-            {
-              error:
-                "Conflict: This submission was approved by judges while your update was being processed and is now locked.",
-            },
-            { status: 409 }
-          );
-        }
-
-        if (latest?.status === "rejected") {
-          const noteSuffix = latest.judge_notes ? ` (Judge note: "${latest.judge_notes}")` : "";
-          return NextResponse.json(
-            {
-              error: `Conflict: This submission was rejected by judges${noteSuffix} while your update was being processed. Resubmission requires judge/admin authorization.`,
-            },
-            { status: 409 }
-          );
-        }
-
-        if (latest && latest.team_id !== teamId) {
-          return NextResponse.json(
-            {
-              error: "Conflict: This submission is no longer associated with your team.",
-            },
-            { status: 409 }
-          );
-        }
-
-        return NextResponse.json(
-          {
-            error:
-              "Conflict: The submission status changed concurrently. Please refresh the page and try again.",
-          },
-          { status: 409 }
-        );
-      }
-
-      return NextResponse.json({
-        success: true,
-        message: "Submission updated successfully.",
-        isUpdate: true,
-        slotId,
-        submission: updated,
-      });
+      return NextResponse.json(
+        {
+          error:
+            "A submission has already been recorded for this problem statement and cannot be updated. Submissions are final.",
+        },
+        { status: 409 }
+      );
     }
 
     // Insert new submission

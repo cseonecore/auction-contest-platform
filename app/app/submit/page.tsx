@@ -732,7 +732,7 @@ export default function SubmitPage() {
 
                 <button
                   type="submit"
-                  disabled={isLocked || isOtherProblemFinalSubmission || submitting || !submissionsEnabled || !!team?.dq_at || windowClosedEarly || lateBlocked}
+                  disabled={isLocked || isOtherProblemFinalSubmission || submitting || !submissionsEnabled || !!team?.dq_at || windowClosedEarly || lateBlocked || !!existingSubmission}
                   className="bg-[#fe5102] hover:bg-[#d94502] text-white font-bold text-sm px-8 py-3 rounded-full transition-all cursor-pointer shadow-lg shadow-orange-500/25 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {submitting ? (
@@ -758,7 +758,7 @@ export default function SubmitPage() {
                   ) : existingSubmission ? (
                     <>
                       <Send className="w-4 h-4" />
-                      <span>Update Submission</span>
+                      <span>Already Submitted (Locked)</span>
                     </>
                   ) : (
                     <>
