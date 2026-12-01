@@ -62,6 +62,11 @@ export function TeamDevTimersPanel({ refreshToken = 0 }: TeamDevTimersPanelProps
   const [source, setSource] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -244,7 +249,11 @@ export function TeamDevTimersPanel({ refreshToken = 0 }: TeamDevTimersPanelProps
                   </td>
                   <td className="px-4 py-3 text-center">{timerBadge(row.timer_status)}</td>
                   <td className="px-4 py-3 text-right font-mono text-slate-300 whitespace-nowrap">
-                    {formatTimer(row.remaining_seconds)}
+                    {formatTimer(
+                       row.timer_status === "running" && row.deadline
+                         ? Math.max(0, Math.floor((new Date(row.deadline).getTime() - now) / 1000))
+                         : row.remaining_seconds
+                     )}
                   </td>
                   <td className="px-4 py-3 text-center">
                     <span

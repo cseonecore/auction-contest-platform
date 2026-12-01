@@ -106,13 +106,18 @@ function formatTimer(seconds?: number | null): string {
 function TeamTimerCard({ team }: { team: TeamData }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 5000);
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
 
   const status = team.dev_timer_status;
-  const remaining = team.dev_timer_remaining_seconds ?? 0;
   const deadline = team.dev_deadline ? new Date(team.dev_deadline) : null;
+  // Tick the remaining time client-side from the authoritative deadline so the
+  // countdown updates without a page refresh.
+  const remaining =
+    status === "running" && deadline
+      ? Math.max(0, Math.floor((deadline.getTime() - now) / 1000))
+      : (team.dev_timer_remaining_seconds ?? 0);
   const opensAt = team.submission_opens_at ? new Date(team.submission_opens_at) : null;
   const late = Boolean(deadline && now >= deadline.getTime());
 
