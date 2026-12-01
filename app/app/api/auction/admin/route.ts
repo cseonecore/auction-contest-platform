@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { createClient as createSupabaseClient, type SupabaseClient } from "@supabase/supabase-js";
+import { getServiceDb } from "@/lib/serverDb";
 import {
   isActionPermittedForRole,
   validateEvaluationScore,
@@ -23,6 +24,133 @@ interface AdminActionBody {
   level?: string;
   criterion?: unknown;
   slotsCount?: number;
+}
+
+/** Sentinel UUID used as a "match everything" filter on destructive queries. */
+const NIL_UUID = "00000000-0000-0000-0000-000000000000";
+
+interface DeleteAllTopicsResult {
+  deleted: number;
+  bids_deleted: number;
+  submissions_deleted: number;
+  slots_deleted: number;
+}
+
+/**
+ * Deletes the entire question inventory — topics, their slots, and the bids
+ * and submissions that reference those slots — then resets the live auction
+ * state so the console starts from a clean slate.
+ *
+ * This MUST run with the service-role client: migration 018 revokes
+ * INSERT/UPDATE/DELETE on `bids`, `slots` and `submissions` from the
+ * `authenticated` role, so the browser cannot delete them no matter what
+ * the admin's JWT says. The caller of this route has already been
+ * authenticated and role-checked as an admin, which is the same trust
+ * boundary used by every other admin action handled here.
+ */
+async function deleteAllAuctionTopics(): Promise<NextResponse> {
+  try {
+    const db = getServiceDb();
+
+    const fail = (message: string) =>
+      NextResponse.json({ error: message }, { status: 500 });
+
+    // 1. Bids reference slots WITHOUT ON DELETE CASCADE.
+    const bids = await db.from("bids").delete({ count: "exact" }).neq("id", NIL_UUID);
+    if (bids.error) return fail(`Failed to delete auction bids: ${bids.error.message}`);
+
+    // 2. Submissions reference slots WITHOUT ON DELETE CASCADE.
+    //    Evaluations, evaluation updates and bonus time cascade from submissions.
+    const submissions = await db
+      .from("submissions")
+      .delete({ count: "exact" })
+      .neq("id", NIL_UUID);
+    if (submissions.error) {
+      return fail(`Failed to delete submissions: ${submissions.error.message}`);
+    }
+
+    // 3. Slots reference topics WITHOUT ON DELETE CASCADE.
+    const slots = await db.from("slots").delete({ count: "exact" }).neq("id", NIL_UUID);
+    if (slots.error) return fail(`Failed to delete auction slots: ${slots.error.message}`);
+
+    // 4. Topics last (challenge problems and round limits cascade from here).
+    const topics = await db.from("topics").delete({ count: "exact" }).neq("id", NIL_UUID);
+    if (topics.error) return fail(`Failed to delete auction topics: ${topics.error.message}`);
+
+    // 5. Reset live state that pointed at the deleted slots so the console
+    //    does not keep showing a stale "open" item after the purge.
+    //    Completed/cancelled sessions are left untouched as history.
+    const sessions = await db
+      .from("auction_sessions")
+      .update({
+        active_slot_id: null,
+        status: "draft",
+        is_paused: false,
+        timer_status: "idle",
+        timer_started_at: null,
+        timer_ends_at: null,
+        timer_paused_at: null,
+        paused_remaining_seconds: 0,
+        updated_at: new Date().toISOString(),
+      })
+      .neq("id", NIL_UUID)
+      .neq("status", "completed")
+      .neq("status", "cancelled");
+    if (sessions.error) {
+      // The questions are already gone; a failed state cleanup must not turn
+      // a successful purge into an error the admin would retry.
+      console.warn(
+        "[Admin Action] delete_all_topics: session reset failed:",
+        sessions.error.message
+      );
+    }
+
+    const progressions = await db
+      .from("auction_slot_progressions")
+      .update({
+        transition_pending: false,
+        last_completed_slot_id: null,
+        round_complete: false,
+        message: null,
+        scheduled_transition_at: null,
+        retry_count: 0,
+        updated_at: new Date().toISOString(),
+      })
+      .gte("round", 1);
+    if (progressions.error) {
+      console.warn(
+        "[Admin Action] delete_all_topics: progression reset failed:",
+        progressions.error.message
+      );
+    }
+
+    // Clear transient engine flags so a stale "advance in progress" lock
+    // cannot block the first item of the fresh question set.
+    const settings = await db
+      .from("settings")
+      .delete()
+      .in("key", ["auction_advancing", "next_auction_open_at"]);
+    if (settings.error) {
+      console.warn(
+        "[Admin Action] delete_all_topics: engine flag cleanup failed:",
+        settings.error.message
+      );
+    }
+
+    const result: DeleteAllTopicsResult = {
+      deleted: topics.count ?? 0,
+      bids_deleted: bids.count ?? 0,
+      submissions_deleted: submissions.count ?? 0,
+      slots_deleted: slots.count ?? 0,
+    };
+
+    return NextResponse.json({ success: true, data: result });
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Failed to delete all auction topics";
+    console.error("[Admin Action] delete_all_topics failed:", message);
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }
 
 /**
@@ -139,6 +267,8 @@ export async function POST(request: Request) {
         });
       case "reset_auction":
         return call("reset_auction");
+      case "delete_all_topics":
+        return deleteAllAuctionTopics();
 
       // ── Timer controls (Admin Only) ─────────────────────────────
       case "extend_timer":

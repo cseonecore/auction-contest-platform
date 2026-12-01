@@ -135,11 +135,13 @@ interface ConfirmRequest {
 function ConfirmDialog({
   request,
   busy,
+  error,
   onCancel,
   onConfirm,
 }: {
   request: ConfirmRequest | null;
   busy: boolean;
+  error: string | null;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -157,6 +159,11 @@ function ConfirmDialog({
       >
         <h3 className="text-base font-black text-white">{request.title}</h3>
         <p className="mt-2 text-xs text-zinc-400 leading-relaxed">{request.body}</p>
+        {error && (
+          <p className="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] leading-relaxed text-rose-300">
+            {error}
+          </p>
+        )}
         <div className="mt-6 flex justify-end gap-2.5">
           <button
             type="button"
@@ -643,6 +650,12 @@ export function AdminAuctionRoom() {
   const [addOpen, setAddOpen] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+
+  // Drop a stale failure message whenever a confirmation opens or closes.
+  useEffect(() => {
+    setConfirmError(null);
+  }, [confirm]);
   const [upload, setUpload] = useState<UploadState>(EMPTY_UPLOAD);
 
   // ── Transition state & auto-advance ────────────────────────
@@ -870,11 +883,18 @@ export function AdminAuctionRoom() {
   const runConfirm = useCallback(async () => {
     if (!confirm) return;
     setConfirmBusy(true);
+    setConfirmError(null);
     try {
       await confirm.run();
+      setConfirm(null);
+    } catch (err) {
+      // Keep the dialog open and show why the action failed instead of
+      // closing silently (e.g. a server-side permission or FK error).
+      setConfirmError(
+        err instanceof Error ? err.message : "The action could not be completed."
+      );
     } finally {
       setConfirmBusy(false);
-      setConfirm(null);
     }
   }, [confirm]);
 
@@ -1083,9 +1103,10 @@ export function AdminAuctionRoom() {
       title: 'Delete All Problem Statements',
       body:
         'This will permanently delete ALL auction questions (topics and slots) ' +
-        'from the database. Teams, registrations, wallets, settings, and audit ' +
-        'history will NOT be affected. You can then upload your final question ' +
-        'set from scratch via CSV/Excel. This action cannot be undone.',
+        'and their bids/submissions, and reset the live auction session. ' +
+        'Teams, registrations, wallets, and audit history will NOT be affected. ' +
+        'You can then upload your final question set from scratch via CSV/Excel. ' +
+        'This action cannot be undone.',
       confirmLabel: 'Delete All Questions',
       tone: 'danger',
       run: async () => {
@@ -2120,7 +2141,11 @@ export function AdminAuctionRoom() {
       <ConfirmDialog
         request={confirm}
         busy={confirmBusy}
-        onCancel={() => setConfirm(null)}
+        error={confirmError}
+        onCancel={() => {
+          setConfirm(null);
+          setConfirmError(null);
+        }}
         onConfirm={() => void runConfirm()}
       />
     </div>

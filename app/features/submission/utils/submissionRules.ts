@@ -35,6 +35,7 @@ export const ADMIN_ONLY_ACTIONS = new Set<string>([
   "eliminate_team",
   "restore_team",
   "create_topic",
+  "delete_all_topics",
 ]);
 
 /**

@@ -708,64 +708,50 @@ export async function resetAuction(): Promise<ServiceResult<ResetAuctionResult>>
  * so a fresh CSV/Excel upload can be done from scratch.
  * Teams, registrations, wallets, settings, and audit history are untouched.
  *
- * Deletion order matters: bids and submissions reference slots WITHOUT
- * ON DELETE CASCADE, so they must be removed before slots. Slots reference
- * topics WITHOUT ON DELETE CASCADE, so they must be removed before topics.
+ * The delete runs in `/api/auction/admin` with the service-role client:
+ * migration 018 revokes INSERT/UPDATE/DELETE on `bids`, `slots` and
+ * `submissions` from the `authenticated` role, so the browser client cannot
+ * perform this cleanup itself (PostgREST returns no error and 0 rows).
  */
 export async function deleteAllTopics(): Promise<ServiceResult<{ deleted: number }>> {
   try {
-    // 1. Delete bids first (references slots without CASCADE)
-    const { error: bidsError } = await supabase.from('bids').delete().neq('id', '00000000-0000-0000-000000000000');
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData?.session?.access_token;
 
-    if (bidsError) {
+    const response = await fetch('/api/auction/admin', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ action: 'delete_all_topics' }),
+    });
+
+    const payload = (await response.json().catch(() => null)) as
+      | {
+          success?: boolean;
+          data?: {
+            deleted?: number;
+            bids_deleted?: number;
+            slots_deleted?: number;
+            submissions_deleted?: number;
+          };
+          error?: string;
+        }
+      | null;
+
+    if (!response.ok || !payload?.success) {
       return {
         success: false,
-        error: bidsError.message || 'Failed to delete auction bids',
+        error:
+          payload?.error ||
+          `Failed to delete all questions (HTTP ${response.status}).`,
       };
     }
-
-    // 2. Delete submissions next (references slots without CASCADE)
-    const { error: submissionsError } = await supabase
-      .from('submissions')
-      .delete()
-      .neq('id', '00000000-0000-0000-000000000000');
-
-    if (submissionsError) {
-      return {
-        success: false,
-        error: submissionsError.message || 'Failed to delete auction submissions',
-      };
-    }
-
-    // 3. Delete slots (references topics without CASCADE)
-    const { error: slotsError } = await supabase.from('slots').delete().neq('id', '00000000-0000-0000-000000000000');
-
-    if (slotsError) {
-      return {
-        success: false,
-        error: slotsError.message || 'Failed to delete auction slots',
-      };
-    }
-
-    // 4. Delete topics last
-    const { data, error: topicsError } = await supabase
-      .from('topics')
-      .delete()
-      .neq('id', '00000000-0000-0000-000000000000')
-      .select('id');
-
-    if (topicsError) {
-      return {
-        success: false,
-        error: topicsError.message || 'Failed to delete auction topics',
-      };
-    }
-
-    const deleted = Array.isArray(data) ? data.length : 0;
 
     return {
       success: true,
-      data: { deleted },
+      data: { deleted: payload.data?.deleted ?? 0 },
     };
   } catch (err) {
     const message =
