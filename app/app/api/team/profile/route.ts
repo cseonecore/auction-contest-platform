@@ -1,7 +1,22 @@
 import { NextResponse } from "next/server";
 import { getDbClient } from "@/lib/supabaseServer";
 import { cookies } from "next/headers";
-import { getBranchFromUsn } from "@/lib/usn";
+import { getBranchFromUsn, normalizeUsn } from "@/lib/usn";
+
+/**
+ * Derives the display semester from the admission year in the USN.
+ * 24 intake → 5th semester, 25 intake → 3rd semester,
+ * 26 / MT26 intake → 1st semester.
+ * 4MT25CS401 is an explicit exception and stays in the 5th semester.
+ */
+function getSemesterFromUsn(rawUsn: string): string {
+  const usn = normalizeUsn(rawUsn);
+  if (usn === "4MT25CS401") return "5";
+  if (/^(?:[45]?MT)26/.test(usn)) return "1";
+  if (/^(?:[45]?MT)25/.test(usn)) return "3";
+  if (/^(?:[45]?MT)24/.test(usn)) return "5";
+  return "5";
+}
 
 export async function GET(request: Request) {
   try {
@@ -252,14 +267,11 @@ export async function GET(request: Request) {
 
       const isCaptain = team.captain_id ? m.id === team.captain_id : index === 0;
 
-      let semester = "5";
+      const semester = getSemesterFromUsn(usn);
       // Only the captain's phone number is collected and displayed.
       let phone = isCaptain ? formatPhoneNumber(m.phone) : "";
 
       if (m.college) {
-        const semMatch = m.college.match(/Sem\s*(\d+)/i);
-        if (semMatch) semester = semMatch[1];
-
         if (isCaptain && !phone) {
           const phoneMatch =
             m.college.match(/(?:Ph(?:one)?|Mob(?:ile)?|Contact):\s*([+0-9\s-]+)/i) ||
