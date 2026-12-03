@@ -156,13 +156,18 @@ function SubmissionsDashboardContent() {
   const [confirmReset, setConfirmReset] = useState(false);
   // Bumped after a successful action so the per-team timers panel refreshes.
   const [flowRevision, setFlowRevision] = useState(0);
+  const [flowSyncedAtMs, setFlowSyncedAtMs] = useState<number>(() => Date.now());
+  const [tickNowMs, setTickNowMs] = useState<number>(() => Date.now());
 
   const loadFlow = useCallback(async (isSilent = false) => {
     if (!isSilent) setFlowLoading(true);
     try {
       const res = await fetchContestFlowState();
       if (res.success && res.data) {
+        const now = Date.now();
         setFlow(res.data);
+        setFlowSyncedAtMs(now);
+        setTickNowMs(now);
         setFlowWarning(res.warning ?? null);
         setFlowError(null);
       } else {
@@ -184,6 +189,15 @@ function SubmissionsDashboardContent() {
     }, 30000);
     return () => clearInterval(interval);
   }, [loadFlow]);
+
+  // Tick every second while the development timer is running so the UI counts down smoothly.
+  useEffect(() => {
+    if (flow?.dev_timer_status !== "running") return;
+    const timer = setInterval(() => {
+      setTickNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [flow?.dev_timer_status]);
 
   const handleStartDevTimer = useCallback(async () => {
     if (!isAdmin) {
@@ -508,6 +522,14 @@ function SubmissionsDashboardContent() {
 
   // Controls always render; live values replace the defaults once loaded.
   const displayFlow = flow ?? DEFAULT_CONTEST_FLOW;
+  const liveRemainingSeconds =
+    displayFlow.dev_timer_status === "running"
+      ? Math.max(
+          0,
+          displayFlow.dev_timer_remaining_seconds -
+            Math.max(0, Math.floor((tickNowMs - flowSyncedAtMs) / 1000))
+        )
+      : displayFlow.dev_timer_remaining_seconds;
   const timerStarted =
     displayFlow.dev_timer_started_at_ms !== null ||
     displayFlow.dev_timer_status !== "not_started";
@@ -636,7 +658,7 @@ function SubmissionsDashboardContent() {
 
               <div className="flex items-baseline gap-2 font-mono">
                 <span className="text-2xl font-black text-white">
-                  {formatTimerTime(displayFlow.dev_timer_remaining_seconds)}
+                  {formatTimerTime(liveRemainingSeconds)}
                 </span>
                 {displayFlow.dev_timer_status === "running" && (
                   <span className="text-xs text-slate-500">
