@@ -4,6 +4,7 @@ import { RulesOverview } from "@/components/landing/RulesOverview";
 import { EvaluationCriteria } from "@/components/landing/EvaluationCriteria";
 import { AboutSection } from "@/components/landing/AboutSection";
 import { StatsSection } from "@/components/landing/StatsSection";
+import { ShortlistedTeamsSection } from "@/components/landing/ShortlistedTeamsSection";
 import { FinalCTA } from "@/components/landing/FinalCTA";
 import { Footer } from "@/components/landing/Footer";
 import { LandingHeader } from "@/components/landing/LandingHeader";
@@ -39,6 +40,7 @@ export default function Home() {
       <HeroSection />
       <AboutSection />
       <StatsSection />
+      <ShortlistedTeamsSection />
       <HowItWorks />
       <RulesOverview />
       <EvaluationCriteria />
