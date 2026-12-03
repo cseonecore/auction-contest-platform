@@ -3,6 +3,58 @@
 import Image from "next/image";
 import Link from "next/link";
 
+const SHORTLISTED_TEAMS = [
+  { slNo: 1, teamName: "4SIGHT", members: [["VAISHNAVI", "4MT24RI051"], ["MANYA AH", "4MT24RI018"], ["SHREYAS", "4MT24RI043"], ["POORVIKA", "4MT24RI026"]] },
+  { slNo: 2, teamName: "ASTRA", members: [["VAISHNAVI D RAO", "4MT24AI056"], ["NISHA", "4MT24AI030"], ["THRISHA", "4MT24AI055"], ["ROCHANI", "4MT24AI041"]] },
+  { slNo: 3, teamName: "BILLIONAIRES", members: [["JEESHAN D SILVA", "4MT24CS073"], ["SONIKHA D SHETTY", "4MT24CS206"], ["RECHELLE D SOUZA", "4MT24CS159"], ["KHALIFA FARAN", "4MT24CS084"]] },
+  { slNo: 4, teamName: "BINARY BRIGADE", members: [["B Y KISHAN", "4MT25CS040"], ["DHANRAJ", "4MT25CS062"], ["AMARJEET YADAV", "4MT25CS011"], ["ASHISH", "4MT25CS031"]] },
+  { slNo: 5, teamName: "CASCADING", members: [["SRINIDHI S", "4MT25CI054"], ["NISHITHA", "4MT25EC068"], ["NAGESH PRABHU", "4MT25CS081"], ["SEION PINTO", "4MT25CS179"]] },
+  { slNo: 6, teamName: "CONNECT", members: [["TRUPTHI PG", "4MT25CS227"], ["SHRINIDHI", "4MT25CS202"], ["RASMITHA", "4MT25AI082"], ["VARSHINI", "4MT25CS233"]] },
+  { slNo: 7, teamName: "CREATIVEX", members: [["HARSHITH D ACHARYA", "4MT24IS058"], ["ABHISHEK MENDON", "4MT24IS003"], ["RAJATH N B", "4MT24EC078"], ["DHYAN SHETTY", "4MT24IS048"]] },
+  { slNo: 8, teamName: "CWAZYTECH", members: [["MOHAMMED EHTISHAM", "4MT25CI026"], ["ZIDAN", "4MT25CI027"], ["NAFIH", "4MT25CI028"], ["ROHIT", "4MT25CI042"]] },
+  { slNo: 9, teamName: "DRAGONS", members: [["NITISH", "4MT25AI068"], ["RAGHAVENDRA S", "4MT25CS142"], ["NISHITH", "4MT25CS121"], ["SANCHAY", "4MT25CS166"]] },
+  { slNo: 10, teamName: "GOODFELLAS", members: [["ZIYA", "4MT25CS250"], ["VIJETH", "4MT25CS238"], ["THANUSH", "4MT25CS223"], ["SRUJAN", "4MT25CS208"]] },
+  { slNo: 11, teamName: "IDEAGIRLS", members: [["SINCHANA HEGDE", "4MT25AI104"], ["SINCHANA HITHESH KOTIAN", "4MT25AI105"], ["REVATHI", "4MT25AI083"]] },
+  { slNo: 12, teamName: "INFINITE LOOP", members: [["KARTHIK", "4MT24AI020"], ["SHREYAS H E", "4MT24CS195"], ["TARUN GOGI", "4MT24CS220"], ["SHEETHAL R JAIN", "4MT24AI047"]] },
+  { slNo: 13, teamName: "INFINITY", members: [["DIKSHITH", "4MT25RI017"], ["SURAJ", "4MT25RI054"], ["THEJAS", "4MT25RI057"], ["KRISHNA", "4MT25CS087"]] },
+  { slNo: 14, teamName: "INNOVATRIX", members: [["APEKSHA T.M", "4MT25CS027"], ["CHAITHANYA", "4MT25CS050"], ["POORNIMA", "4MT25CS126"], ["ATHMIKA RAI", "4MT25CS034"]] },
+  { slNo: 15, teamName: "MITEZ", members: [["PRATIK", "MT26CS242"], ["SURYAKIRAN", "MT26IS074"], ["PRATHAMESH", "MT26IC049"]] },
+  { slNo: 16, teamName: "NEXORA", members: [["HARSHITHA R", "4MT25CS076"], ["MUSKAN SHEIKH", "4MT25CS110"], ["IFFATH FATHIMAH", "4MT25CS077"], ["CHAITHRA NAIK", "4MT25CS051"]] },
+  { slNo: 17, teamName: "PHOENIX PROTOCOL", members: [["VINUTHA", "4MT25AI122"], ["NAMITHA REDDY K", "4MT25IS075"], ["SAMRUDDHI JAIN", "4MT25IS122"]] },
+  { slNo: 18, teamName: "POWER RANGERS", members: [["DHRUV T SHETTY", "4MT24IS047"], ["KEVAL R JAIN", "4MT24IS069"], ["NITHESH", "4MT24IS098"], ["AMOGHAVARSHA N HEGDE", "4MT24IS016"]] },
+  { slNo: 19, teamName: "QUADCORE", members: [["SAKSHI GOWDA", "4MT25CS159"], ["SAMEEKSHA HEGDE", "4MT25CS164"], ["SAMRUDDHI U SHETTY", "4MT25CS165"], ["RASHMI", "4MT25CS146"]] },
+  { slNo: 20, teamName: "ROBOSTACK", members: [["NITHIN", "4MT24RI025"], ["TEJAS", "4MT24RI047"], ["SANDESH", "4MT24RI037"], ["AKSHAY SHETTY", "4MT24RI004"]] },
+  { slNo: 21, teamName: "SVS", members: [["VRIJESH", "4MT24CS245"], ["M SURESH", "4MT24CS214"], ["SUSHANT PAWAR", "4MT24CS216"], ["ARSHAD", "4MT24CS099"]] },
+  { slNo: 22, teamName: "SYNAPSEX", members: [["DHANUSH H", "4MT24EC037"], ["MANVIKA", "4MT24EC056"], ["ANANYA", "4MT24EC013"], ["ANVITH", "4MT24EC018"]] },
+  { slNo: 23, teamName: "TEAM DIAMOND", members: [["SURAJ NAIK", "4MT24CS213"], ["SUHAS", "4MT24CS211"], ["VARUN", "4MT24CS237"], ["MANOJ", "4MT25CS096"]] },
+  { slNo: 24, teamName: "TEAM DOOM", members: [["DHANYATH KUMAR U POOJARY", "4MT24CS059"], ["AKSHAY ACHARI", "4MT25CS401"], ["ADITHYA G", "4MT24CS008"], ["ARADHYA H.S", "4MT24CS036"]] },
+  { slNo: 25, teamName: "TEAM SLAYERS", members: [["SAMYAK RAJ ALVA", "4MT25IS124"], ["RAJAT B DEVADIGA", "4MT25IS098"], ["SAMEEKSHA", "4MT25IS121"], ["RANJITHA PRABHU", "4MT25IS105"]] },
+  { slNo: 26, teamName: "TEAMZILLA", members: [["DAMAN S SHETTY", "4MT24CI014"], ["AMITH S", "4MT24CS019"], ["ANAGHA SHETTY", "4MT24CI003"]] },
+  { slNo: 27, teamName: "TECH TITANS", members: [["ASHIKA", "4MT24CS038"], ["ASHWINI", "4MT24CS040"], ["ANANYA", "4MT24CS020"], ["PRAJANYA", "4MT24CS075"]] },
+  { slNo: 28, teamName: "VIBEXCODERS", members: [["REEMA CRASTA", "4MT24CS161"], ["SHAMANA", "4MT24CS183"], ["RENEE HENIN NAZARETH", "4MT24CS162"]] },
+  { slNo: 29, teamName: "VISION X", members: [["TANISHA C KOTAIN", "4MT24CS218"], ["SINCHANA", "4MT24CS201"], ["SHARADHI HEBBAR", "4MT24CS185"], ["PRAGATHI MEHTRY", "4MT24CS124"]] },
+  { slNo: 30, teamName: "VOID MAIN", members: [["KARTHIK SUDHIR PRABHU", "4MT24CS078"], ["M SACHIN ACHARYA", "4MT24CS093"], ["PAVAN M R", "4MT24CS121"], ["KEERTHAN", "4MT24CS081"]] },
+];
+
+function downloadShortlistCsv() {
+  const escape = (v: string) => `"${v.replace(/"/g, '""')}"`;
+  const header = ["Sl No", "Team Name", "Team Member", "USN"].join(",");
+  const rows = SHORTLISTED_TEAMS.flatMap((t) =>
+    t.members.map(([name, usn], idx) =>
+      [idx === 0 ? String(t.slNo) : "", idx === 0 ? escape(t.teamName) : "", escape(name), escape(usn)].join(",")
+    )
+  );
+  const blob = new Blob([[header, ...rows].join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "bid2build-team-shortlist.csv";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 export const HeroSection = () => {
   return (
     <section className="relative hero-section flex min-h-[92vh] flex-col justify-center overflow-hidden bg-[#0d0d0d]">
@@ -102,6 +154,16 @@ export const HeroSection = () => {
               <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
             </svg>
           </Link>
+          <button
+            type="button"
+            onClick={downloadShortlistCsv}
+            className="btn-shine group inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full bg-[#fe5102] text-white font-semibold text-sm hover:bg-[#e54700] transition-[background-color,box-shadow,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-lg shadow-[#fe5102]/25 hover:-translate-y-0.5 hover:shadow-[#fe5102]/40 active:translate-y-0 active:scale-[0.98] cursor-pointer"
+          >
+            <svg className="w-4 h-4 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Download Team Shortlist
+          </button>
         </div>
 
         {/* Event details bar */}
