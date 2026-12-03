@@ -98,13 +98,7 @@ interface CsvProblemRow {
   round: 1 | 2 | 3;
 }
 
-/** Strict per-round question inventory limits. */
-const ROUND_LIMITS: Record<number, number> = {
-  1: 10,
-  2: 10,
-  3: 30,
-};
-
+/** Maximum number of problem statements (slots) the auction can hold. */
 const MAX_SLOTS = 60;
 
 // ─────────────────────────────────────────────────────────────
@@ -216,18 +210,12 @@ const EMPTY_UPLOAD: UploadState = {
 function UploadSlotsModal({
   state,
   capacity,
-  roundLimits,
-  existingPerRound,
-  newPerRound,
   onClose,
   onFile,
   onImport,
 }: {
   state: UploadState;
   capacity: number;
-  roundLimits: Record<number, number>;
-  existingPerRound: Record<number, number>;
-  newPerRound: Record<number, number>;
   onClose: () => void;
   onFile: (file: File) => void;
   onImport: (rows: CsvProblemRow[]) => void;
@@ -314,18 +302,6 @@ function UploadSlotsModal({
               <span>
                 Capacity remaining: <span className="text-zinc-200">{capacity}</span>
               </span>
-            </div>
-            <div className="mt-2 text-[10px] text-zinc-500 flex gap-4">
-              {Object.entries(roundLimits).map(([r, limit]) => {
-                const existing = existingPerRound[Number(r)] ?? 0;
-                const added = newPerRound[Number(r)] ?? 0;
-                const remaining = Math.max(0, limit - existing - added);
-                return (
-                  <span key={r}>
-                    Round {r}: {existing + added}/{limit} ({remaining} left)
-                  </span>
-                );
-              })}
             </div>
             <div className="mt-2 max-h-40 overflow-y-auto rounded-lg border border-white/10">
               <table className="w-full text-left text-[11px]">
@@ -977,18 +953,6 @@ export function AdminAuctionRoom() {
         );
         const totalCapacity = Math.max(0, MAX_SLOTS - slots.length);
 
-        // Count existing topics per round to enforce strict inventory limits.
-        const existingPerRound: Record<number, number> = { 1: 0, 2: 0, 3: 0 };
-        for (const s of slots) {
-          const r = s.round;
-          if (r in existingPerRound) {
-            existingPerRound[r] = (existingPerRound[r] ?? 0) + 1;
-          }
-        }
-
-        // Track how many new questions each round would gain from this import.
-        const newPerRound: Record<number, number> = { 1: 0, 2: 0, 3: 0 };
-
         const rows: CsvProblemRow[] = [];
         const rowErrors: string[] = [];
 
@@ -1019,18 +983,7 @@ export function AdminAuctionRoom() {
           }
           const round = roundRaw as 1 | 2 | 3;
 
-          const roundLimit = ROUND_LIMITS[round];
-          const projectedRoundCount =
-            (existingPerRound[round] ?? 0) + (newPerRound[round] ?? 0) + 1;
-          if (projectedRoundCount > roundLimit) {
-            rowErrors.push(
-              `Row ${i + 1}: Round ${round} already has ${existingPerRound[round] ?? 0}/${roundLimit} questions and would exceed its limit.`
-            );
-            continue;
-          }
-
           existingTitles.add(title.toLowerCase());
-          newPerRound[round] = (newPerRound[round] ?? 0) + 1;
           rows.push({ title, description, level, startingBid, round });
         }
 
@@ -1321,15 +1274,6 @@ export function AdminAuctionRoom() {
   const r3Count = orderedSlots.filter(
     (s) => s.round === 3 || s.status === "skipped" || s.status === "unsold"
   ).length;
-
-  const existingPerRound: Record<number, number> = { 1: 0, 2: 0, 3: 0 };
-  for (const s of slots) {
-    const r = s.round;
-    if (r in existingPerRound) {
-      existingPerRound[r] = (existingPerRound[r] ?? 0) + 1;
-    }
-  }
-  const newPerRound: Record<number, number> = { 1: 0, 2: 0, 3: 0 };
 
   return (
     <div className="w-full space-y-6">
@@ -2192,9 +2136,6 @@ export function AdminAuctionRoom() {
       <UploadSlotsModal
         state={upload}
         capacity={Math.max(0, MAX_SLOTS - slots.length)}
-        roundLimits={ROUND_LIMITS}
-        existingPerRound={existingPerRound}
-        newPerRound={newPerRound}
         onClose={closeUpload}
         onFile={handleCsvFile}
         onImport={handleImport}
