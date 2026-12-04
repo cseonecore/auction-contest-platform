@@ -36,6 +36,8 @@ export const ADMIN_ONLY_ACTIONS = new Set<string>([
   "restore_team",
   "create_topic",
   "delete_all_topics",
+  "manual_assign_slot",
+  "manual_unassign_slot",
 ]);
 
 /**

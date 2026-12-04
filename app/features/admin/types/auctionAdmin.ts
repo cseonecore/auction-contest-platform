@@ -269,6 +269,17 @@ export interface BiddingResultProblem {
   total_dev_seconds: number;
 }
 
+export interface AvailableProblemSlot {
+  slot_id: string;
+  topic_id: string;
+  topic_title: string;
+  difficulty: string;
+  round: number;
+  question_number: number | null;
+  min_bid: number;
+  status: string;
+}
+
 export interface BiddingResultMember {
   name: string;
   usn: string;

@@ -16,13 +16,22 @@ import { AdminSubnav } from '@/features/admin/components/AdminSubnav';
 import { AdminAuthGuard } from '@/features/admin/components/AdminAuthGuard';
 import { useAdminAuth } from '@/features/admin/hooks/useAdminAuth';
 import { UnifiedBiddingResultsTable } from '@/features/admin/components/auction/UnifiedBiddingResultsTable';
-import { fetchBiddingResults } from '@/features/admin/services/adminAuctionService';
+import {
+  fetchBiddingResults,
+  fetchAvailableProblemSlots,
+  manualAssignProblemSlot,
+  manualUnassignProblemSlot,
+} from '@/features/admin/services/adminAuctionService';
 import {
   fetchAdminDevTimeConfig,
   saveAdminDevAddonMinutes,
   saveTeamDevAddonMinutes,
 } from '@/features/admin/services/contestFlowService';
-import type { AdminDevTimeConfig, BiddingResultTeam } from '@/features/admin/types/auctionAdmin';
+import type {
+  AdminDevTimeConfig,
+  AvailableProblemSlot,
+  BiddingResultTeam,
+} from '@/features/admin/types/auctionAdmin';
 
 /** Formats seconds as "1h 15m" style strings. */
 function formatDevMinutes(seconds: number): string {
@@ -40,6 +49,7 @@ function formatDevMinutes(seconds: number): string {
 function AdminResultsContent() {
   const { user, role, signOut } = useAdminAuth();
   const [teams, setTeams] = useState<BiddingResultTeam[]>([]);
+  const [availableSlots, setAvailableSlots] = useState<AvailableProblemSlot[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,7 +63,10 @@ function AdminResultsContent() {
     if (!silent) setIsLoading(true);
     setError(null);
     try {
-      const res = await fetchBiddingResults();
+      const [res, slotsRes] = await Promise.all([
+        fetchBiddingResults(),
+        fetchAvailableProblemSlots(),
+      ]);
       if (res.success && res.data) {
         const raw = res.data;
         const list = Array.isArray(raw)
@@ -64,6 +77,9 @@ function AdminResultsContent() {
         setTeams(list);
       } else {
         setError(res.error || 'Failed to load bidding results from database.');
+      }
+      if (slotsRes.success && slotsRes.data) {
+        setAvailableSlots(slotsRes.data);
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Network error loading results');
@@ -142,6 +158,31 @@ function AdminResultsContent() {
         return { success: true };
       }
       return { success: false, error: res.error || 'Failed to save the team add-on.' };
+    },
+    [loadData]
+  );
+
+  // Manual problem statement assignment / unassignment
+  const handleAssignProblem = useCallback(
+    async (teamId: string, slotId: string, bidAmount?: number) => {
+      const res = await manualAssignProblemSlot(teamId, slotId, bidAmount);
+      if (res.success) {
+        await loadData(true);
+        return { success: true };
+      }
+      return { success: false, error: res.error || 'Failed to assign problem statement.' };
+    },
+    [loadData]
+  );
+
+  const handleUnassignProblem = useCallback(
+    async (slotId: string) => {
+      const res = await manualUnassignProblemSlot(slotId);
+      if (res.success) {
+        await loadData(true);
+        return { success: true };
+      }
+      return { success: false, error: res.error || 'Failed to unassign problem statement.' };
     },
     [loadData]
   );
@@ -258,6 +299,9 @@ function AdminResultsContent() {
           onRefresh={() => loadData(false)}
           defaultAddonSeconds={devConfig?.addon_dev_seconds ?? 0}
           onSaveTeamAddon={handleSaveTeamAddon}
+          availableSlots={availableSlots}
+          onAssignProblem={handleAssignProblem}
+          onUnassignProblem={handleUnassignProblem}
         />
       </main>
     </div>

@@ -22,8 +22,12 @@
  */
 
 import React, { useState, useMemo } from 'react';
-import { Search, RefreshCw, Download, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
-import type { BiddingResultTeam, BiddingResultProblem } from '../../types/auctionAdmin';
+import { Search, RefreshCw, Download, ChevronDown, ChevronUp, Loader2, Plus, X } from 'lucide-react';
+import type {
+  BiddingResultTeam,
+  BiddingResultProblem,
+  AvailableProblemSlot,
+} from '../../types/auctionAdmin';
 
 interface UnifiedBiddingResultsTableProps {
   teams: BiddingResultTeam[];
@@ -36,6 +40,16 @@ interface UnifiedBiddingResultsTableProps {
     teamId: string,
     minutes: number | null
   ) => Promise<{ success: boolean; error?: string }>;
+  /** Unassigned problem slots available for manual assignment. */
+  availableSlots?: AvailableProblemSlot[];
+  /** Manually assign a problem slot to a team with an optional point deduction. */
+  onAssignProblem?: (
+    teamId: string,
+    slotId: string,
+    bidAmount?: number
+  ) => Promise<{ success: boolean; error?: string }>;
+  /** Unassign a sold problem slot from a team and refund its points. */
+  onUnassignProblem?: (slotId: string) => Promise<{ success: boolean; error?: string }>;
 }
 
 function formatDevTime(seconds: number): string {
@@ -65,6 +79,9 @@ export function UnifiedBiddingResultsTable({
   onRefresh,
   defaultAddonSeconds = 0,
   onSaveTeamAddon,
+  availableSlots = [],
+  onAssignProblem,
+  onUnassignProblem,
 }: UnifiedBiddingResultsTableProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterWon, setFilterWon] = useState<'all' | 'won' | 'nowins'>('all');
@@ -72,6 +89,14 @@ export function UnifiedBiddingResultsTable({
   const [addonDrafts, setAddonDrafts] = useState<Record<string, string>>({});
   const [savingAddonTeam, setSavingAddonTeam] = useState<string | null>(null);
   const [addonError, setAddonError] = useState<string | null>(null);
+
+  // Manual problem assignment state
+  const [assigningTeamId, setAssigningTeamId] = useState<string | null>(null);
+  const [selectedSlotId, setSelectedSlotId] = useState<string>('');
+  const [bidAmountInput, setBidAmountInput] = useState<string>('0');
+  const [isSubmittingAssign, setIsSubmittingAssign] = useState(false);
+  const [unassigningSlotId, setUnassigningSlotId] = useState<string | null>(null);
+  const [assignError, setAssignError] = useState<string | null>(null);
 
   // Safely extract teams array even if an object was passed
   const safeTeams = useMemo<BiddingResultTeam[]>(() => {
@@ -232,6 +257,60 @@ export function UnifiedBiddingResultsTable({
     setSavingAddonTeam(null);
   };
 
+  const openAssignForm = (teamId: string) => {
+    setAssignError(null);
+    setAssigningTeamId(teamId);
+    if (availableSlots.length > 0) {
+      setSelectedSlotId(availableSlots[0].slot_id);
+      setBidAmountInput(String(availableSlots[0].min_bid ?? 0));
+    } else {
+      setSelectedSlotId('');
+      setBidAmountInput('0');
+    }
+  };
+
+  const handleSlotSelectChange = (slotId: string) => {
+    setSelectedSlotId(slotId);
+    const slot = availableSlots.find((s) => s.slot_id === slotId);
+    if (slot) {
+      setBidAmountInput(String(slot.min_bid ?? 0));
+    }
+  };
+
+  const handleConfirmAssign = async (team: BiddingResultTeam) => {
+    if (!onAssignProblem || !selectedSlotId || isSubmittingAssign) return;
+    const parsedBid = Math.floor(Number(bidAmountInput));
+    if (!Number.isFinite(parsedBid) || parsedBid < 0) {
+      setAssignError(`${team.team_name}: bid amount must be 0 or greater.`);
+      return;
+    }
+
+    setIsSubmittingAssign(true);
+    setAssignError(null);
+    const res = await onAssignProblem(team.team_id, selectedSlotId, parsedBid);
+    if (res.success) {
+      setAssigningTeamId(null);
+      setSelectedSlotId('');
+      await onRefresh();
+    } else {
+      setAssignError(`${team.team_name}: ${res.error || 'Failed to assign problem statement.'}`);
+    }
+    setIsSubmittingAssign(false);
+  };
+
+  const handleUnassign = async (team: BiddingResultTeam, problem: BiddingResultProblem) => {
+    if (!onUnassignProblem || unassigningSlotId) return;
+    setUnassigningSlotId(problem.slot_id);
+    setAssignError(null);
+    const res = await onUnassignProblem(problem.slot_id);
+    if (res.success) {
+      await onRefresh();
+    } else {
+      setAssignError(`${team.team_name}: ${res.error || 'Failed to unassign problem statement.'}`);
+    }
+    setUnassigningSlotId(null);
+  };
+
   return (
     <div className="space-y-6">
       {/* Metrics Banner */}
@@ -354,6 +433,20 @@ export function UnifiedBiddingResultsTable({
         </div>
       )}
 
+      {assignError && (
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300 flex items-center justify-between gap-2">
+          <span>{assignError}</span>
+          <button
+            type="button"
+            onClick={() => setAssignError(null)}
+            className="text-rose-300/80 hover:text-rose-200 cursor-pointer"
+            aria-label="Dismiss assignment error"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Main Table */}
       <div className="bg-[#141518] border border-white/10 rounded-2xl overflow-hidden shadow-xl">
         <div className="overflow-x-auto">
@@ -450,11 +543,11 @@ export function UnifiedBiddingResultsTable({
 
                         {/* Acquired Problems & Winning Amounts */}
                         <td className="py-3.5 px-4">
-                          {!hasProblems ? (
-                            <span className="text-zinc-500 italic text-[11px]">None acquired</span>
-                          ) : (
-                            <div className="space-y-1.5 max-w-md">
-                              {team.problems.map((p: BiddingResultProblem) => (
+                          <div className="space-y-1.5 max-w-md">
+                            {!hasProblems ? (
+                              <span className="text-zinc-500 italic text-[11px] block">None acquired</span>
+                            ) : (
+                              team.problems.map((p: BiddingResultProblem) => (
                                 <div
                                   key={p.slot_id}
                                   className="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-zinc-900/80 border border-white/5"
@@ -476,13 +569,107 @@ export function UnifiedBiddingResultsTable({
                                       {p.difficulty}
                                     </span>
                                   </div>
-                                  <div className="shrink-0 font-mono font-bold text-amber-400 text-xs">
-                                    {p.winning_bid} pts
+                                  <div className="shrink-0 flex items-center gap-1.5">
+                                    <span className="font-mono font-bold text-amber-400 text-xs">
+                                      {p.winning_bid} pts
+                                    </span>
+                                    {onUnassignProblem && (
+                                      <button
+                                        type="button"
+                                        onClick={() => void handleUnassign(team, p)}
+                                        disabled={unassigningSlotId === p.slot_id}
+                                        title="Unassign problem and refund points"
+                                        aria-label={`Unassign ${p.topic_title} from ${team.team_name}`}
+                                        className="p-0.5 rounded text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer disabled:opacity-40"
+                                      >
+                                        {unassigningSlotId === p.slot_id ? (
+                                          <Loader2 className="w-3 h-3 animate-spin" />
+                                        ) : (
+                                          <X className="w-3 h-3" />
+                                        )}
+                                      </button>
+                                    )}
                                   </div>
                                 </div>
-                              ))}
-                            </div>
-                          )}
+                              ))
+                            )}
+
+                            {onAssignProblem && (
+                              assigningTeamId === team.team_id ? (
+                                <div className="p-2 rounded-lg bg-zinc-900 border border-[#fe5102]/40 space-y-2 mt-1.5">
+                                  {availableSlots.length === 0 ? (
+                                    <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-400">
+                                      <span>No unassigned problem statements available.</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => setAssigningTeamId(null)}
+                                        className="text-zinc-400 hover:text-white font-semibold cursor-pointer"
+                                      >
+                                        Close
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <>
+                                      <select
+                                        value={selectedSlotId}
+                                        onChange={(e) => handleSlotSelectChange(e.target.value)}
+                                        disabled={isSubmittingAssign}
+                                        aria-label={`Select problem statement for ${team.team_name}`}
+                                        className="w-full rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-[11px] text-white focus:outline-none focus:ring-1 focus:ring-[#fe5102]"
+                                      >
+                                        {availableSlots.map((slot) => (
+                                          <option key={slot.slot_id} value={slot.slot_id}>
+                                            #{String(slot.question_number ?? 0).padStart(2, '0')} · R{slot.round} · [{slot.difficulty}] {slot.topic_title} ({slot.min_bid} pts)
+                                          </option>
+                                        ))}
+                                      </select>
+                                      <div className="flex items-center gap-1.5">
+                                        <div className="flex items-center gap-1">
+                                          <input
+                                            type="number"
+                                            min={0}
+                                            step={1}
+                                            value={bidAmountInput}
+                                            onChange={(e) => setBidAmountInput(e.target.value)}
+                                            disabled={isSubmittingAssign}
+                                            aria-label={`Points to deduct for ${team.team_name}`}
+                                            className="w-20 rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1 text-right font-mono text-[11px] text-amber-300 focus:outline-none focus:ring-1 focus:ring-[#fe5102]"
+                                          />
+                                          <span className="text-[10px] text-zinc-400">pts</span>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() => void handleConfirmAssign(team)}
+                                          disabled={isSubmittingAssign || !selectedSlotId}
+                                          className="px-2.5 py-1 rounded-md bg-[#fe5102] hover:bg-[#d94502] text-white text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-1"
+                                        >
+                                          {isSubmittingAssign && <Loader2 className="w-3 h-3 animate-spin" />}
+                                          <span>Assign</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => setAssigningTeamId(null)}
+                                          disabled={isSubmittingAssign}
+                                          className="px-2 py-1 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px] font-semibold transition-colors cursor-pointer"
+                                        >
+                                          Cancel
+                                        </button>
+                                      </div>
+                                    </>
+                                  )}
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => openAssignForm(team.team_id)}
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-semibold text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                                >
+                                  <Plus className="w-3 h-3 text-[#fe5102]" />
+                                  <span>Assign Problem</span>
+                                </button>
+                              )
+                            )}
+                          </div>
                         </td>
 
                         {/* Base Dev Time */}

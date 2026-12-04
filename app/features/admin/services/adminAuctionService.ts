@@ -19,6 +19,7 @@ import type {
   BiddingResultTeam,
   BiddingResultProblem,
   BiddingResultMember,
+  AvailableProblemSlot,
 } from "@/features/admin/types/auctionAdmin";
 
 import { openSlot as adminOpenSlot } from "@/features/admin/services/auctionAdminService";
@@ -798,4 +799,103 @@ async function fetchBiddingResultsFallback(): Promise<BiddingResultTeam[]> {
       elimination_reason: activeElimByTeam.get(t.id) ?? null,
     };
   });
+}
+
+// ── Manual Problem Assignment (Admin Only) ───────────────────────
+
+/** Fetch all unassigned problem slots (pending, skipped, or unsold) for dropdown selection. */
+export async function fetchAvailableProblemSlots(): Promise<
+  AdminActionResult<AvailableProblemSlot[]>
+> {
+  try {
+    const { data, error } = await supabase
+      .from("slots")
+      .select("id, topic_id, round, status, min_bid, question_number, topics(id, title, level)")
+      .in("status", ["pending", "skipped", "unsold"])
+      .order("round", { ascending: true })
+      .order("question_number", { ascending: true, nullsFirst: false });
+
+    if (error) {
+      return { success: false, error: toMessage(error) };
+    }
+
+    const mapped: AvailableProblemSlot[] = (data ?? []).map((row) => {
+      const topicRaw = (row as { topics?: { title?: string; level?: string } | Array<{ title?: string; level?: string }> }).topics;
+      const topic = Array.isArray(topicRaw) ? topicRaw[0] : topicRaw;
+      return {
+        slot_id: row.id,
+        topic_id: row.topic_id,
+        topic_title: topic?.title || "Problem Statement",
+        difficulty: topic?.level || "easy",
+        round: row.round,
+        question_number: (row as { question_number?: number | null }).question_number ?? null,
+        min_bid: Number((row as { min_bid?: number }).min_bid ?? 0),
+        status: row.status,
+      };
+    });
+
+    return { success: true, data: mapped };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to load available problem statements.",
+    };
+  }
+}
+
+/** Manually assign an available problem slot to a team, deducting bidAmount (or min_bid). */
+export async function manualAssignProblemSlot(
+  teamId: string,
+  slotId: string,
+  bidAmount?: number
+): Promise<AdminActionResult> {
+  const args = {
+    p_team_id: teamId,
+    p_slot_id: slotId,
+    p_bid_amount:
+      bidAmount != null && Number.isFinite(bidAmount)
+        ? Math.max(0, Math.floor(bidAmount))
+        : null,
+  };
+
+  const res = await call("manual_assign_slot", args);
+  if (res.success) return res;
+
+  if (
+    res.error &&
+    (res.error.includes("manual_assign_slot") ||
+      res.error.includes("schema cache") ||
+      res.error.includes("PGRST202"))
+  ) {
+    return {
+      success: false,
+      error:
+        "Database function 'public.manual_assign_slot' is not installed in Supabase. Please apply supabase/migrations/044_manual_problem_assignment.sql in your Supabase SQL Editor.",
+    };
+  }
+
+  return res;
+}
+
+/** Manually unassign a sold problem slot from a team, returning it to pending and refunding points. */
+export async function manualUnassignProblemSlot(
+  slotId: string
+): Promise<AdminActionResult> {
+  const res = await call("manual_unassign_slot", { p_slot_id: slotId });
+  if (res.success) return res;
+
+  if (
+    res.error &&
+    (res.error.includes("manual_unassign_slot") ||
+      res.error.includes("schema cache") ||
+      res.error.includes("PGRST202"))
+  ) {
+    return {
+      success: false,
+      error:
+        "Database function 'public.manual_unassign_slot' is not installed in Supabase. Please apply supabase/migrations/044_manual_problem_assignment.sql in your Supabase SQL Editor.",
+    };
+  }
+
+  return res;
 }

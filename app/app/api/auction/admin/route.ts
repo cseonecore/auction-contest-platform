@@ -24,6 +24,7 @@ interface AdminActionBody {
   level?: string;
   criterion?: unknown;
   slotsCount?: number;
+  bidAmount?: number;
 }
 
 /** Sentinel UUID used as a "match everything" filter on destructive queries. */
@@ -364,6 +365,30 @@ export async function POST(request: Request) {
               : null,
           p_criterion: (body.criterion ?? null) as never,
           p_slots_count: body.slotsCount ?? 1,
+        });
+
+      case "manual_assign_slot":
+        if (!body.teamId || !body.slotId) {
+          return NextResponse.json(
+            { error: "teamId and slotId are required." },
+            { status: 400 }
+          );
+        }
+        return call("manual_assign_slot", {
+          p_team_id: body.teamId,
+          p_slot_id: body.slotId,
+          p_bid_amount:
+            body.bidAmount != null && Number.isFinite(Number(body.bidAmount))
+              ? Math.max(0, Math.floor(Number(body.bidAmount)))
+              : null,
+        });
+
+      case "manual_unassign_slot":
+        if (!body.slotId) {
+          return NextResponse.json({ error: "slotId is required." }, { status: 400 });
+        }
+        return call("manual_unassign_slot", {
+          p_slot_id: body.slotId,
         });
 
       default:
