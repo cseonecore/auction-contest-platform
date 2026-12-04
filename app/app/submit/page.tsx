@@ -386,6 +386,11 @@ export default function SubmitPage() {
           <p className="text-sm text-slate-400">
             Submitting for Team: <span className="text-white font-bold">{team?.name}</span>
           </p>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Your final solution is evaluated out of <strong className="text-slate-300">100 points</strong>.
+            You can only submit a solution for a problem statement your team won. Winning just one
+            problem statement is enough to qualify.
+          </p>
         </div>
 
         {loadError && (
@@ -522,8 +527,9 @@ export default function SubmitPage() {
                     <div className="p-4 rounded-xl bg-[#18191c] border border-white/10 text-slate-400 text-xs flex items-start gap-3">
                       <Info className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                       <span>
-                        A second problem statement has not been assigned to your team yet. Win a
-                        second slot in the auction to enable Repo {slotIndex + 1} submission.
+                        You have not won a second problem statement. A second slot is optional —
+                        one won problem statement is enough to qualify. You can only submit a
+                        solution for a problem statement your team won.
                       </span>
                     </div>
                   )}

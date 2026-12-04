@@ -34,7 +34,7 @@ const stages = [
   {
     num: "04",
     title: "Round 3 — Final Bidding",
-    desc: "The final bidding opportunity for teams needing their second problem statement.",
+    desc: "The final bidding opportunity for teams still needing a problem statement. Winning at least one by the end of this round qualifies a team.",
     icon: (
       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
@@ -44,7 +44,7 @@ const stages = [
   {
     num: "05",
     title: "Development Phase",
-    desc: "Teams develop both acquired problem statements into working web applications during the allotted development window.",
+    desc: "Teams develop the problem statement(s) they won into working web applications during the allotted development window. One win is enough to qualify.",
     icon: (
       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
@@ -64,7 +64,7 @@ const stages = [
   {
     num: "07",
     title: "Final Submission",
-    desc: "Teams select ONE of their developed applications and submit it with the required repository, README, and deployment information.",
+    desc: "Teams submit ONE solution for a problem statement they won, with the required repository, README, and deployment information. It is evaluated out of 100 points.",
     icon: (
       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />

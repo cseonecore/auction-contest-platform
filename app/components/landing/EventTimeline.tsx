@@ -69,7 +69,7 @@ export const EventTimeline = () => {
             <div>
               <h3 className="font-bold text-white text-sm">Round 3 — Final Bidding</h3>
               <p className="text-sm text-[#6b6b6d] line-clamp-2">
-                The final bidding opportunity for teams needing their second problem statement.
+                The final bidding opportunity for teams still needing a problem statement. At least one win by the end of this round qualifies a team.
               </p>
             </div>
           </div>
@@ -82,7 +82,7 @@ export const EventTimeline = () => {
             <div>
               <h3 className="font-bold text-white text-sm">Development Phase</h3>
               <p className="text-sm text-[#6b6b6d] line-clamp-2">
-                Teams develop both acquired problem statements into working web applications during the allotted development window.
+                Teams develop the problem statement(s) they won into working web applications during the allotted development window.
               </p>
             </div>
           </div>

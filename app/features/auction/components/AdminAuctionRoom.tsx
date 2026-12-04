@@ -481,7 +481,7 @@ export function AdminAuctionRoom() {
   const currentRound = (session?.round ?? 1) as 1 | 2 | 3;
   const [queueRoundFilter, setQueueRoundFilter] = useState<number | "all">("all");
   const [teamStatusFilter, setTeamStatusFilter] = useState<
-    "all" | "eligible" | "completed" | "needing" | "eliminated"
+    "all" | "eligible" | "qualified" | "completed" | "needing" | "eliminated"
   >("all");
 
   // ── Derived: ordered slots & pending queue + browsing pointer ───────────────
@@ -1135,6 +1135,7 @@ export function AdminAuctionRoom() {
 
   // ── 3-Round Allocation & Qualification Analysis ───────────────
   const roundMetrics = useMemo(() => {
+    const qualifiedTeams: typeof roster = [];
     const completedTeams: typeof roster = [];
     const inProgressTeams: typeof roster = [];
     const needBothTeams: typeof roster = [];
@@ -1144,12 +1145,17 @@ export function AdminAuctionRoom() {
       const won = winsByTeam.get(team.id) ?? 0;
       if (team.eliminated) {
         eliminatedTeams.push(team);
-      } else if (won >= 2) {
-        completedTeams.push(team);
-      } else if (won === 1) {
-        inProgressTeams.push(team);
       } else {
-        needBothTeams.push(team);
+        // At least one won problem statement is enough to qualify. Wins
+        // beyond the first only change how much choice the team has.
+        if (won >= 1) qualifiedTeams.push(team);
+        if (won >= 2) {
+          completedTeams.push(team);
+        } else if (won === 1) {
+          inProgressTeams.push(team);
+        } else {
+          needBothTeams.push(team);
+        }
       }
     });
 
@@ -1169,6 +1175,7 @@ export function AdminAuctionRoom() {
 
     return {
       totalTeams: roster.length,
+      qualifiedTeams,
       completedTeams,
       inProgressTeams,
       needBothTeams,
@@ -1183,6 +1190,8 @@ export function AdminAuctionRoom() {
     switch (teamStatusFilter) {
       case "eligible":
         return roundMetrics.currentEligible;
+      case "qualified":
+        return roundMetrics.qualifiedTeams;
       case "completed":
         return roundMetrics.completedTeams;
       case "needing":
@@ -1229,7 +1238,7 @@ export function AdminAuctionRoom() {
   const requestFinalizeEliminations = useCallback(() => {
     setConfirm({
       title: "Finalize Contest Qualifications & Eliminations?",
-      body: "This evaluates all teams against the 2-question qualification requirement. Teams with 2 acquired questions will qualify to continue. Teams with fewer than 2 questions will be permanently marked eliminated in the database and barred from further bidding.",
+      body: "This evaluates all teams against the updated qualification rule: at least 1 acquired problem statement is required. Teams with 1 or 2 questions qualify to continue and are not disqualified; teams with 1 question are evaluated on their single won solution out of 100 points. Only teams with 0 questions are permanently marked eliminated and barred from further bidding.",
       confirmLabel: "Finalize & Eliminate",
       tone: "danger",
       run: async () => {
@@ -1426,9 +1435,9 @@ export function AdminAuctionRoom() {
               {currentRound === 1 &&
                 "Objective: Every team gets an opportunity to acquire one problem statement. Teams that do not acquire a question in Round 1 remain eligible for subsequent rounds."}
               {currentRound === 2 &&
-                "Objective: Teams get another opportunity to acquire a question. Target is 2 questions per team. Teams with 1 can acquire their 2nd; teams with 0 remain eligible."}
+                "Objective: Teams get another opportunity to acquire a question. One question is already enough to qualify; teams with 1 may still add a 2nd, and teams with 0 remain eligible."}
               {currentRound === 3 &&
-                "Objective: ONLY teams with fewer than 2 acquired questions participate to reach the 2-question qualification requirement. Teams with 2 questions are strictly excluded."}
+                "Objective: Teams with fewer than 2 acquired questions may participate, but 1 question is already enough to qualify. Teams with 1 may try for a second; teams with 0 must win at least 1 here. Teams with 2 questions are strictly excluded."}
             </p>
           </div>
 
@@ -1438,7 +1447,7 @@ export function AdminAuctionRoom() {
               onClick={requestFinalizeEliminations}
               disabled={busy}
               className={BTN_RED}
-              title="Check qualification requirement (>= 2 questions) and permanently eliminate teams with < 2 questions"
+              title="Check qualification requirement (>= 1 problem statement) and permanently eliminate only teams with 0 problem statements"
             >
               Finalize Eliminations
             </button>
@@ -1449,42 +1458,42 @@ export function AdminAuctionRoom() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-950/20">
             <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400 block">
-              Completed (2/2 Qs)
+              Qualified Teams
             </span>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="text-2xl font-black text-white">
-                {roundMetrics.completedTeams.length}
+                {roundMetrics.qualifiedTeams.length}
               </span>
               <span className="text-[11px] text-emerald-300 font-semibold">
-                Qualified
+                At least 1 Q
               </span>
             </div>
           </div>
 
           <div className="p-3.5 rounded-xl border border-blue-500/30 bg-blue-950/20">
             <span className="text-[11px] font-bold uppercase tracking-wider text-blue-400 block">
-              In Progress (1/2 Qs)
+              Completed (2/2 Qs)
             </span>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="text-2xl font-black text-white">
-                {roundMetrics.inProgressTeams.length}
+                {roundMetrics.completedTeams.length}
               </span>
               <span className="text-[11px] text-blue-300 font-semibold">
-                Needs 1 more
+                Full set
               </span>
             </div>
           </div>
 
           <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-950/20">
             <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400 block">
-              Needs 2 Qs (0/2)
+              Needs First Q (0/2)
             </span>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="text-2xl font-black text-white">
                 {roundMetrics.needBothTeams.length}
               </span>
               <span className="text-[11px] text-amber-300 font-semibold">
-                Eligible
+                Not yet qualified
               </span>
             </div>
           </div>
@@ -1532,6 +1541,17 @@ export function AdminAuctionRoom() {
               </button>
               <button
                 type="button"
+                onClick={() => setTeamStatusFilter("qualified")}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                  teamStatusFilter === "qualified"
+                    ? "bg-emerald-950/60 border border-emerald-500/40 text-emerald-300"
+                    : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                Qualified ({roundMetrics.qualifiedTeams.length})
+              </button>
+              <button
+                type="button"
                 onClick={() => setTeamStatusFilter("completed")}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
                   teamStatusFilter === "completed"
@@ -1576,6 +1596,7 @@ export function AdminAuctionRoom() {
             {filteredTeams.map((team) => {
               const wonCount = winsByTeam.get(team.id) ?? 0;
               const isComplete = wonCount >= 2;
+              const isQualified = wonCount >= 1;
               const isEliminated = team.eliminated;
               const isRound3Excluded = currentRound === 3 && isComplete;
 
@@ -1585,11 +1606,9 @@ export function AdminAuctionRoom() {
                   className={`p-2.5 rounded-xl border transition-all text-xs flex flex-col justify-between gap-1.5 ${
                     isEliminated
                       ? "border-rose-900/40 bg-rose-950/20 text-rose-300"
-                      : isComplete
+                      : isQualified
                         ? "border-emerald-500/30 bg-emerald-950/15 text-white"
-                        : wonCount === 1
-                          ? "border-blue-500/30 bg-blue-950/15 text-white"
-                          : "border-white/10 bg-white/[0.02] text-zinc-300"
+                        : "border-white/10 bg-white/[0.02] text-zinc-300"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-1.5">
@@ -1600,11 +1619,9 @@ export function AdminAuctionRoom() {
                       className={`shrink-0 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
                         isEliminated
                           ? "bg-rose-900/60 text-rose-200"
-                          : isComplete
+                          : isQualified
                             ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
-                            : wonCount === 1
-                              ? "bg-blue-500/20 text-blue-400 border border-blue-500/30"
-                              : "bg-zinc-800 text-zinc-400"
+                            : "bg-zinc-800 text-zinc-400"
                       }`}
                     >
                       {wonCount}/2 Qs
@@ -1617,10 +1634,12 @@ export function AdminAuctionRoom() {
                       <span className="text-rose-400 font-bold uppercase text-[9px]">Eliminated</span>
                     ) : isRound3Excluded ? (
                       <span className="text-zinc-400 font-semibold text-[9px] uppercase">R3 Excluded</span>
-                    ) : isComplete ? (
-                      <span className="text-emerald-400 font-bold uppercase text-[9px]">Qualified</span>
+                    ) : isQualified ? (
+                      <span className="text-emerald-400 font-bold uppercase text-[9px]">
+                        Qualified{wonCount === 1 ? " · 1/2" : ""}
+                      </span>
                     ) : (
-                      <span className="text-amber-400 font-semibold text-[9px] uppercase">Eligible</span>
+                      <span className="text-amber-400 font-semibold text-[9px] uppercase">Needs 1st Q</span>
                     )}
                   </div>
                 </div>
@@ -1635,7 +1654,7 @@ export function AdminAuctionRoom() {
             <h3 className="text-xs font-black uppercase tracking-wider text-zinc-300 flex items-center justify-between">
               <span>Qualification &amp; Elimination Summary</span>
               <span className="text-[11px] font-mono font-normal text-zinc-400">
-                Rule: 2 Questions Required
+                Rule: At Least 1 Question Required
               </span>
             </h3>
 
@@ -1643,18 +1662,19 @@ export function AdminAuctionRoom() {
               <div className="p-3 rounded-lg border border-emerald-500/20 bg-emerald-950/20">
                 <div className="font-bold text-emerald-400 flex items-center gap-1.5 mb-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  Qualified Teams ({roundMetrics.completedTeams.length})
+                  Qualified Teams ({roundMetrics.qualifiedTeams.length})
                 </div>
                 <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
-                  {roundMetrics.completedTeams.length === 0 ? (
-                    <span className="text-[11px] text-zinc-500">No teams have completed 2 questions yet.</span>
+                  {roundMetrics.qualifiedTeams.length === 0 ? (
+                    <span className="text-[11px] text-zinc-500">No teams have qualified yet.</span>
                   ) : (
-                    roundMetrics.completedTeams.map((t) => (
+                    roundMetrics.qualifiedTeams.map((t) => (
                       <span
                         key={t.id}
                         className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px] font-medium"
                       >
-                        {t.name} (2/2)
+                        {t.name} ({winsByTeam.get(t.id) ?? 0}/2)
+                        {(winsByTeam.get(t.id) ?? 0) === 1 ? " · 100 pts" : ""}
                       </span>
                     ))
                   )}
@@ -1666,13 +1686,13 @@ export function AdminAuctionRoom() {
                   <span className="w-2 h-2 rounded-full bg-rose-400" />
                   {currentRound === 3 ? "At Risk / Eliminated" : "Eliminated Teams"} (
                   {currentRound === 3
-                    ? roundMetrics.activeNeedingQuestions.length + roundMetrics.eliminatedTeams.length
+                    ? roundMetrics.needBothTeams.length + roundMetrics.eliminatedTeams.length
                     : roundMetrics.eliminatedTeams.length}
                   )
                 </div>
                 <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
-                  {currentRound === 3 && roundMetrics.activeNeedingQuestions.length > 0 && (
-                    roundMetrics.activeNeedingQuestions.map((t) => (
+                  {currentRound === 3 && roundMetrics.needBothTeams.length > 0 && (
+                    roundMetrics.needBothTeams.map((t) => (
                       <span
                         key={t.id}
                         className="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-medium"

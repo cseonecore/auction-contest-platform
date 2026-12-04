@@ -78,8 +78,8 @@ export const HeroSection = () => {
         {/* Description */}
         <p className="text-base sm:text-lg text-[#9a9a9a] max-w-2xl mx-auto mb-10 leading-relaxed animate-fade-up" style={{ animationDelay: "270ms" }}>
           Teams compete in a strategic web development auction: bid to acquire problem statements,
-          develop both, then submit ONE final application. The competition combines timed bidding
-          with focused creation.
+          develop what they win, then submit ONE final application. Winning at least one problem
+          statement qualifies a team. The competition combines timed bidding with focused creation.
         </p>
 
         {/* CTA Buttons */}

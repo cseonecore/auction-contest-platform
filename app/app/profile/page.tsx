@@ -344,6 +344,11 @@ export default function ProfilePage() {
   if (!team) return null;
 
   const isSubmitted = !!team.submission;
+  const wonCount = team.assignedProblems.length;
+  // Updated contest rule: a team qualifies by winning at least ONE problem
+  // statement. A team with a single statement is not disqualified; it is
+  // evaluated on that one solution (maximum 100 points).
+  const isQualified = wonCount >= 1;
   const captainMember = team.members.find((m) => m.isCaptain);
   // Use stored characterIndex from database; fallback to 1 if not set
   const characterIndex = team.characterIndex ?? 1;
@@ -416,6 +421,15 @@ export default function ProfilePage() {
                 <span className="bg-[#ffedd5] text-[#9a3412] font-semibold text-xs px-3 py-1 rounded-full shadow-2xs">
                   Problem{team.assignedProblems.length !== 1 ? "s" : ""} Assigned: {team.assignedProblems.length}
                 </span>
+                <span
+                  className={`font-semibold text-xs px-3 py-1 rounded-full shadow-2xs ${
+                    isQualified
+                      ? "bg-[#dcfce7] text-[#15803d]"
+                      : "bg-[#fef9c3] text-[#854d0e]"
+                  }`}
+                >
+                  {isQualified ? "Qualified" : "Not yet qualified"}
+                </span>
                 {captainMember && (
                   <span className="bg-[#e0e7ff] text-[#3730a3] font-semibold text-xs px-3 py-1 rounded-full shadow-2xs">
                     Captain: {captainMember.name.split(" ")[0]}
@@ -463,6 +477,65 @@ export default function ProfilePage() {
         {/* SECTION 1b: DEVELOPMENT TIMER                             */}
         {/* ========================================================= */}
         <TeamTimerCard team={team} />
+
+        {/* ========================================================= */}
+        {/* SECTION 1c: QUALIFICATION STATUS                          */}
+        {/* ========================================================= */}
+        <section className="space-y-3 pt-2">
+          <h2 className="text-sm font-semibold text-slate-400 tracking-wide uppercase">
+            Contest Qualification
+          </h2>
+
+          <div
+            className={`max-w-2xl rounded-2xl p-5 border shadow-md space-y-2 ${
+              isQualified
+                ? "bg-emerald-950/20 border-emerald-500/30"
+                : "bg-amber-950/20 border-amber-500/30"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {isQualified ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              ) : (
+                <Timer className="w-4 h-4 text-amber-400" />
+              )}
+              <h3
+                className={`text-sm font-bold ${
+                  isQualified ? "text-emerald-300" : "text-amber-300"
+                }`}
+              >
+                {isQualified
+                  ? `Qualified — ${wonCount} problem statement${wonCount === 1 ? "" : "s"} won`
+                  : "Not yet qualified"}
+              </h3>
+            </div>
+
+            <p className="text-xs text-slate-300 leading-relaxed">
+              {isQualified ? (
+                <>
+                  Winning at least <strong>1 problem statement</strong> by the end of
+                  all 3 rounds is enough to qualify. You are eligible to continue and
+                  your final submission is evaluated out of <strong>100 points</strong>.
+                  {wonCount === 1
+                    ? " You only won one problem statement, so you do not need a second one to qualify — build and submit that solution."
+                    : " Choose your stronger solution as the one final submission."}
+                </>
+              ) : (
+                <>
+                  Win at least <strong>1 problem statement</strong> by the end of all 3
+                  rounds to qualify. Teams with 0 problem statements are the only teams
+                  marked as disqualified after Round 3.
+                </>
+              )}
+            </p>
+
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              You can only submit a solution for a problem statement your team has
+              actually won. A team with one won problem statement is evaluated on that
+              single solution for a maximum of 100 points.
+            </p>
+          </div>
+        </section>
 
         {/* ========================================================= */}
         {/* SECTION 2: TEAM MEMBERS                                   */}
@@ -799,7 +872,7 @@ export default function ProfilePage() {
               <div>
                 <h4 className="font-bold text-white text-sm mb-1">1. Auction Structure</h4>
                 <p>
-                  • Two consecutive bidding rounds. Each team starts with a unified <strong>100 Coins</strong> wallet.
+                  • Three bidding rounds. Each team starts with a unified <strong>100 Coins</strong> wallet.
                   <br />
                   • Bids are placed in real-time. Losing bids cost 0 coins; coins are only deducted upon winning a slot.
                 </p>
@@ -810,7 +883,9 @@ export default function ProfilePage() {
                 <p>
                   • Winning a slot awards your team that problem statement for development.
                   <br />
-                  • Teams must develop solutions for <strong>both</strong> problem statements won in the auction.
+                  • Winning at least <strong>1 problem statement</strong> by the end of all 3 rounds qualifies your team for final evaluation.
+                  <br />
+                  • Teams that win 2 may develop both and choose one; teams that win 1 must develop and submit that one.
                   <br />
                   • You must build a functional prototype within the designated contest time limit.
                 </p>
@@ -832,7 +907,9 @@ export default function ProfilePage() {
                 <p>
                   • Submit your public GitHub repository and optional live demo URL before the countdown reaches zero.
                   <br />
-                  • Your team must select <strong>ONE</strong> of the two developed solutions as your final submission.
+                  • Your team must submit <strong>ONE</strong> final solution, evaluated out of <strong>100 points</strong>.
+                  <br />
+                  • You may only submit a solution for a problem statement your team won. If you won only one, that single solution is evaluated out of 100 points.
                   <br />
                   • Submissions are evaluated on implementation depth, UI fidelity, and code quality.
                   <br />

@@ -94,9 +94,19 @@ export function ContestRulesModal({ isOpen, onClose }: ContestRulesModalProps) {
             <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
             <div>
               <strong className="text-white block font-semibold mb-0.5">
+                Qualification &amp; Submission
+              </strong>
+              Winning at least ONE problem statement by the end of all 3 rounds qualifies your team. Teams with one problem statement are not disqualified — they are evaluated on that single solution out of 100 points. You may only submit a solution for a problem statement your team actually won.
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-zinc-900/80 border border-zinc-800/80 flex items-start gap-3">
+            <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+            <div>
+              <strong className="text-white block font-semibold mb-0.5">
                 Unspent Coin Bonus Evaluation (§9.8)
               </strong>
-              Coins remaining unspent in your wallet after both rounds earn bonus contest points (1 bonus point per 10 unspent coins). Spend strategically!
+              Coins remaining unspent in your wallet after all rounds earn bonus contest points (1 bonus point per 10 unspent coins). Spend strategically!
             </div>
           </div>
         </div>

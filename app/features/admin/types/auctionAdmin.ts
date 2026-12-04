@@ -297,7 +297,7 @@ export interface BiddingResultTeam {
   total_bonus_dev_seconds: number;
   /** Total = total_base + total_addon + total_bonus. */
   total_dev_seconds: number;
-  /** True when the team acquired the 2-question qualification target. */
+  /** True when the team won at least one problem statement (qualification target). */
   qualified?: boolean;
   /** True when the team is currently eliminated. */
   eliminated?: boolean;

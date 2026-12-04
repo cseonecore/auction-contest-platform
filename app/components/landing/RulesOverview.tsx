@@ -28,7 +28,8 @@ const ruleGroups = [
       "The auction has three rounds.",
       "Round 1 is for the Easy problem.",
       "Round 2 is for the Hard problem.",
-      "Round 3 is the final opportunity for teams needing to acquire their second problem.",
+      "Round 3 is the final opportunity for teams still needing a problem statement.",
+      "Winning at least 1 problem statement qualifies a team by the end of Round 3.",
       "Each team starts with 100 bidding points.",
       "Points are deducted only when a team wins.",
       "Losing bids do not consume points.",
@@ -45,7 +46,7 @@ const ruleGroups = [
       </svg>
     ),
     rules: [
-      "Teams must develop both problem statements they acquire.",
+      "Teams must develop the problem statement(s) they acquire. One win is enough to qualify.",
       "Applications must be browser-based web applications.",
       "Any suitable web development framework or language is allowed.",
       "AI coding tools are permitted.",
@@ -60,8 +61,8 @@ const ruleGroups = [
       </svg>
     ),
     rules: [
-      "Teams must develop both acquired problems.",
-      "Teams choose ONE of their developed solutions for final submission.",
+      "Teams may only submit a solution for a problem statement they won.",
+      "Teams choose ONE final solution, evaluated out of 100 points.",
       "GitHub repository link with source code for the selected solution.",
       "README with project details, instructions, and screenshots for the selected solution.",
       "Deployed Vercel application link (mandatory) for the selected solution.",

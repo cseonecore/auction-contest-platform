@@ -26,7 +26,7 @@ const faqItems: FaqItem[] = [
   {
     question: "What do we need to submit?",
     answer:
-      "Teams must develop solutions for both acquired problem statements. Then, select ONE final solution to submit for evaluation. Include a GitHub repository link containing the project source code, a README with project details, instructions, and screenshots, and a deployed Vercel application link.",
+      "Teams must develop the problem statement(s) they won. A team may only submit a solution for a problem statement it won, and the final solution is evaluated out of 100 points. Include a GitHub repository link containing the project source code, a README with project details, instructions, and screenshots, and a deployed Vercel application link.",
   },
   {
     question: "Is Vercel deployment mandatory?",
@@ -61,17 +61,17 @@ const faqItems: FaqItem[] = [
   {
     question: "How many rounds are in the auction?",
     answer:
-      "The auction consists of 3 rounds: Round 1 (Easy problem), Round 2 (Hard problem), and Round 3 (final opportunity for teams needing their second problem).",
+      "The auction consists of 3 rounds: Round 1 (Easy problem), Round 2 (Hard problem), and Round 3 (final opportunity for teams still needing a problem statement). Winning at least 1 problem statement by the end of all 3 rounds qualifies a team.",
   },
   {
     question: "Do we have to develop both acquired problem statements?",
     answer:
-      "Yes, both acquired problem statements must be developed. Only one selected solution is submitted for evaluation.",
+      "If your team wins 2 problem statements, you may develop both and choose one for final submission. If you win only 1, that single solution is enough — one win qualifies your team and it is evaluated out of 100 points.",
   },
   {
     question: "Can we submit both applications?",
     answer:
-      "No, only one selected solution is submitted for evaluation. After developing both acquired problem statements, teams choose their strongest solution to submit.",
+      "No, only one final solution is submitted for evaluation and it must be for a problem statement your team won. Teams choose their strongest solution; a team with only one won problem statement submits that solution and is evaluated out of 100 points.",
   },
   {
     question: "Is the Hardcode Challenge compulsory?",

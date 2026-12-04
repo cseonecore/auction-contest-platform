@@ -790,7 +790,10 @@ async function fetchBiddingResultsFallback(): Promise<BiddingResultTeam[]> {
       total_addon_dev_seconds: totalAddonDevSeconds,
       total_bonus_dev_seconds: totalBonusDevSeconds,
       total_dev_seconds: totalDevSeconds,
-      qualified: wonCount >= 2,
+      // Winning at least one problem statement is enough to qualify for
+      // evaluation. Teams with a single statement are still evaluated
+      // (their one solution is scored out of 100) and are not disqualified.
+      qualified: wonCount >= 1,
       eliminated: isEliminated,
       elimination_reason: activeElimByTeam.get(t.id) ?? null,
     };
