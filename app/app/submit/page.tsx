@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useId, useCallback } from "react";
+import React, { useState, useEffect, useId, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -15,23 +15,16 @@ import {
   Lock,
   AlertTriangle,
   Info,
+  Download,
   Ban,
 } from "lucide-react";
 import { B2BLogo } from "@/components/shared/B2BLogo";
 import { supabase } from "@/lib/supabase";
-
-/** Normalizes a GitHub repository URL for duplicate comparison. */
-function normalizeRepoUrl(rawUrl: string): string {
-  const trimmed = rawUrl.trim();
-  try {
-    const parsed = new URL(trimmed);
-    const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
-    const path = parsed.pathname.toLowerCase().replace(/\/+$/, "").replace(/\.git$/, "");
-    return `${host}${path}`;
-  } catch {
-    return trimmed.toLowerCase().replace(/\/+$/, "").replace(/\.git$/, "");
-  }
-}
+import {
+  buildSubmissionCsvRows,
+  downloadSubmissionCsv,
+  type SubmissionCsvRow,
+} from "@/features/submission/utils/submissionCsv";
 
 interface AssignedProblem {
   id: string;
@@ -174,7 +167,9 @@ export default function SubmitPage() {
   //  - new submissions require the final 20-minute window, unless an admin
   //    manually enabled the submission portal.
   const devDeadline = team?.dev_deadline ? new Date(team.dev_deadline) : null;
-  const lateBlocked = devDeadline ? new Date().getTime() > devDeadline.getTime() : false;
+  // Auto-DQ and automatic deadline lockout are disabled; admins manually
+  // disable the submission portal when the contest closes.
+  const lateBlocked = false;
   const anySubmitted = Boolean(team?.assignedProblems?.some((p) => p.submission));
   const anyApproved = Boolean(
     team?.assignedProblems?.some((p) => p.submission?.status === "approved")
@@ -184,6 +179,25 @@ export default function SubmitPage() {
     team?.dev_timer_window_open !== true &&
     !anySubmitted &&
     !manualEnabled;
+
+  // CSV export of this team's recorded submissions (8-field shared util).
+  const myCsvRows: SubmissionCsvRow[] = useMemo(() => {
+    if (!team) return [];
+    return buildSubmissionCsvRows(
+      (team.assignedProblems ?? [])
+        .filter((p) => p.submission)
+        .map((p) => ({
+          team_name: team.name,
+          slot_id: p.id,
+          round: p.round,
+          topic_title: p.title,
+          repository_url: p.submission?.repository_url ?? "",
+          live_url: p.submission?.live_url ?? "",
+          status: p.submission?.status ?? "",
+          submitted_at: p.submission?.submitted_at ?? "",
+        }))
+    );
+  }, [team]);
 
   const handleSubmitRepo = async (e: React.FormEvent, slotIndex: number) => {
     e.preventDefault();
@@ -270,19 +284,6 @@ export default function SubmitPage() {
       }
     }
 
-    const otherIndex = slotIndex === 0 ? 1 : 0;
-    const otherSubmission = team.assignedProblems?.[otherIndex]?.submission;
-    if (
-      otherSubmission?.repository_url &&
-      otherSubmission.status !== "rejected" &&
-      normalizeRepoUrl(otherSubmission.repository_url) === normalizeRepoUrl(repoUrl)
-    ) {
-      setSlotError(
-        "You cannot submit the same GitHub repository link for both Repo 1 and Repo 2. Please provide a different repository."
-      );
-      return;
-    }
-
     if (isLocked) {
       setSlotError(
         isApproved
@@ -366,6 +367,16 @@ export default function SubmitPage() {
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Profile</span>
             </Link>
+            {myCsvRows.length > 0 && (
+              <button
+                type="button"
+                onClick={() => downloadSubmissionCsv("my-submissions.csv", myCsvRows)}
+                className="text-white/90 hover:text-[#fe5102] transition-colors cursor-pointer font-medium inline-flex items-center gap-1.5"
+              >
+                <Download className="w-4 h-4" />
+                <span>Download Submissions CSV</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleLogout}

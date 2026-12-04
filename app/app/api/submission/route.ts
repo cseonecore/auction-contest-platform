@@ -181,12 +181,6 @@ export async function POST(request: Request) {
         { status: 403 }
       );
     }
-    if (devDeadline && now > devDeadline) {
-      return NextResponse.json(
-        { error: "Submission deadline has passed; late submissions are rejected." },
-        { status: 403 }
-      );
-    }
 
     const { data: flowData, error: flowError } = await service.rpc("get_contest_flow_state").single();
     const flow = flowData as

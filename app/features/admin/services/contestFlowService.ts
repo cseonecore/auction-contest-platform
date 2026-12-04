@@ -618,10 +618,8 @@ async function readTeamDevStatusFallback(teamId: string): Promise<ServiceResult<
     opensMs !== null &&
     !paused &&
     dqAt === null &&
-    nowMs <= deadlineMs &&
     nowMs >= opensMs;
-  const dqPending =
-    dqAt === null && !paused && deadlineMs !== null && deadlineMs < nowMs && !hasSubmission;
+  const dqPending = false;
 
   return {
     success: true,
