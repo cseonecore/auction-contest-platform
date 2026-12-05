@@ -1056,6 +1056,54 @@ export function AdminAuctionRoom() {
     [refreshAll, refreshLive]
   );
 
+  // ── Download All Problem Statements (CSV) ────────────────────────
+  const handleDownloadAllProblems = useCallback(() => {
+    if (orderedSlots.length === 0) return;
+
+    const escapeCsv = (value: unknown): string => {
+      const str = String(value ?? "");
+      if (/[",\n\r]/.test(str)) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    };
+
+    const headers = [
+      "Question #",
+      "Round",
+      "Level",
+      "Title",
+      "Description",
+      "Starting Bid",
+      "Status",
+      "Winning Bid",
+      "Winner Team",
+    ];
+
+    const rows = orderedSlots.map((s, idx) => [
+      escapeCsv(s.question_number ?? idx + 1),
+      escapeCsv(s.round ?? 1),
+      escapeCsv(s.topic?.level ?? ""),
+      escapeCsv(s.topic?.title ?? ""),
+      escapeCsv(s.topic?.description ?? ""),
+      escapeCsv(s.min_bid ?? 0),
+      escapeCsv(s.status ?? ""),
+      escapeCsv(s.status === "sold" ? s.current_bid ?? 0 : ""),
+      escapeCsv(s.winner_team?.name ?? ""),
+    ].join(","));
+
+    const csv = [headers.join(","), ...rows].join("\r\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `bid2build_problem_statements_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }, [orderedSlots]);
+
   // ── Delete All Topics ─────────────────────────────────────────
   const handleDeleteAllTopics = useCallback(() => {
     setConfirm({
@@ -1326,6 +1374,20 @@ export function AdminAuctionRoom() {
             className={BTN_ORANGE}
           >
             Upload Slots
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDownloadAllProblems}
+            disabled={orderedSlots.length === 0}
+            className={BTN_BLUE}
+            title={
+              orderedSlots.length === 0
+                ? "No problem statements to download"
+                : "Download all problem statements as CSV"
+            }
+          >
+            Download All Problems ({orderedSlots.length})
           </button>
 
           {sessionActive ? (
