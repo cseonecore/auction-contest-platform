@@ -1056,48 +1056,202 @@ export function AdminAuctionRoom() {
     [refreshAll, refreshLive]
   );
 
-  // ── Download All Problem Statements (CSV) ────────────────────────
+  // ── Download All Problem Statements (PDF) ────────────────────────
   const handleDownloadAllProblems = useCallback(() => {
     if (orderedSlots.length === 0) return;
 
-    const escapeCsv = (value: unknown): string => {
-      const str = String(value ?? "");
-      if (/[",\n\r]/.test(str)) {
-        return `"${str.replace(/"/g, '""')}"`;
+    // Sanitize text to printable ASCII and escape PDF string literals
+    const pdfSafe = (value: unknown): string =>
+      String(value ?? "")
+        .replace(/[\r\n\t]+/g, " ")
+        .replace(/[^\x20-\x7E]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    const pdfEscape = (str: string): string =>
+      str.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+
+    const wrapText = (text: string, maxChars: number): string[] => {
+      const clean = pdfSafe(text);
+      if (!clean) return [];
+      const words = clean.split(" ");
+      const lines: string[] = [];
+      let current = "";
+      for (const word of words) {
+        if (!current) {
+          current = word.length > maxChars ? word.slice(0, maxChars) : word;
+          if (word.length > maxChars) {
+            let rest = word.slice(maxChars);
+            while (rest.length > 0) {
+              lines.push(current);
+              current = rest.slice(0, maxChars);
+              rest = rest.slice(maxChars);
+            }
+          }
+        } else if (current.length + 1 + word.length <= maxChars) {
+          current += " " + word;
+        } else {
+          lines.push(current);
+          current = word;
+        }
       }
-      return str;
+      if (current) lines.push(current);
+      return lines;
     };
 
-    const headers = [
-      "Question #",
-      "Round",
-      "Level",
-      "Title",
-      "Description",
-      "Starting Bid",
-      "Status",
-      "Winning Bid",
-      "Winner Team",
-    ];
+    const PAGE_W = 595.28;
+    const PAGE_H = 841.89;
+    const MARGIN_X = 44;
+    const TOP_Y = PAGE_H - 48;
+    const BOTTOM_Y = 48;
 
-    const rows = orderedSlots.map((s, idx) => [
-      escapeCsv(s.question_number ?? idx + 1),
-      escapeCsv(s.round ?? 1),
-      escapeCsv(s.topic?.level ?? ""),
-      escapeCsv(s.topic?.title ?? ""),
-      escapeCsv(s.topic?.description ?? ""),
-      escapeCsv(s.min_bid ?? 0),
-      escapeCsv(s.status ?? ""),
-      escapeCsv(s.status === "sold" ? s.current_bid ?? 0 : ""),
-      escapeCsv(s.winner_team?.name ?? ""),
-    ].join(","));
+    const pages: string[][] = [[]];
+    let y = TOP_Y;
 
-    const csv = [headers.join(","), ...rows].join("\r\n");
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const pushLine = (cmd: string, lineHeight: number) => {
+      if (y - lineHeight < BOTTOM_Y) {
+        pages.push([]);
+        y = TOP_Y;
+      }
+      pages[pages.length - 1].push(cmd.replace("__Y__", y.toFixed(2)));
+      y -= lineHeight;
+    };
+
+    const drawText = (
+      text: string,
+      x: number,
+      font: "F1" | "F2",
+      size: number,
+      lineHeight: number,
+      rgb: [number, number, number] = [0.1, 0.1, 0.1]
+    ) => {
+      const safe = pdfEscape(text);
+      pushLine(
+        `BT /${font} ${size} Tf ${rgb[0]} ${rgb[1]} ${rgb[2]} rg ${x} __Y__ Td (${safe}) Tj ET`,
+        lineHeight
+      );
+    };
+
+    // Document Header
+    drawText("Bid2Build - Problem Statements", MARGIN_X, "F2", 16, 22, [0.99, 0.32, 0.01]);
+    drawText(
+      `Total Questions: ${orderedSlots.length}   |   Exported: ${new Date().toLocaleString()}`,
+      MARGIN_X,
+      "F1",
+      9,
+      18,
+      [0.4, 0.4, 0.45]
+    );
+
+    orderedSlots.forEach((s, idx) => {
+      const qNum = String(s.question_number ?? idx + 1).padStart(2, "0");
+      const round = s.round ?? 1;
+      const level = (s.topic?.level ?? "easy").toUpperCase();
+      const title = s.topic?.title ?? `Problem ${idx + 1}`;
+      const desc = s.topic?.description ?? "";
+      const minBid = s.min_bid ?? 0;
+      const status = s.status ?? "pending";
+      const winner =
+        s.status === "sold" && s.winner_team?.name
+          ? ` | Won by: ${s.winner_team.name} (${s.current_bid ?? 0} pts)`
+          : "";
+
+      // Ensure at least ~56pt space before starting a new question block
+      if (y - 56 < BOTTOM_Y) {
+        pages.push([]);
+        y = TOP_Y;
+      }
+
+      y -= 6;
+      const titleLines = wrapText(`#${qNum} [Round ${round} - ${level}] ${title}`, 82);
+      for (const line of titleLines) {
+        drawText(line, MARGIN_X, "F2", 11, 14, [0.08, 0.08, 0.1]);
+      }
+
+      drawText(
+        `Starting Bid: ${minBid} pts | Status: ${status.toUpperCase()}${winner}`,
+        MARGIN_X,
+        "F1",
+        8.5,
+        12,
+        [0.42, 0.42, 0.48]
+      );
+
+      if (desc) {
+        const descLines = wrapText(desc, 96);
+        for (const line of descLines) {
+          drawText(line, MARGIN_X + 6, "F1", 9.5, 12.5, [0.22, 0.22, 0.25]);
+        }
+      }
+
+      y -= 6;
+    });
+
+    // Build PDF 1.4 binary
+    const encoder = new TextEncoder();
+    const parts: Uint8Array[] = [];
+    let byteLength = 0;
+    const pushStr = (s: string) => {
+      const bytes = encoder.encode(s);
+      parts.push(bytes);
+      byteLength += bytes.length;
+    };
+
+    const offsets: number[] = [0]; // index 0 is free object
+    const pageObjIds: number[] = [];
+
+    pushStr("%PDF-1.4\n");
+
+    const startObj = (id: number, body: string) => {
+      offsets[id] = byteLength;
+      pushStr(`${id} 0 obj\n${body}\nendobj\n`);
+    };
+
+    // Reserve 1 (Catalog) and 2 (Pages); write Fonts 3 & 4
+    // Actually write in order 1..N so offsets array is sequential
+    const totalPageCount = pages.length;
+    for (let p = 0; p < totalPageCount; p++) {
+      pageObjIds.push(6 + p * 2);
+    }
+
+    startObj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+    startObj(
+      2,
+      `<< /Type /Pages /Kids [${pageObjIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${totalPageCount} >>`
+    );
+    startObj(3, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+    startObj(4, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
+
+    pages.forEach((cmds, p) => {
+      const contentObjId = 5 + p * 2;
+      const pageObjId = 6 + p * 2;
+      const streamData = cmds.join("\n");
+      const streamBytesLen = encoder.encode(streamData).length;
+
+      startObj(
+        contentObjId,
+        `<< /Length ${streamBytesLen} >>\nstream\n${streamData}\nendstream`
+      );
+      startObj(
+        pageObjId,
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentObjId} 0 R >>`
+      );
+    });
+
+    const xrefOffset = byteLength;
+    const totalObjs = offsets.length;
+    let xref = `xref\n0 ${totalObjs}\n0000000000 65535 f \n`;
+    for (let i = 1; i < totalObjs; i++) {
+      xref += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+    }
+    xref += `trailer\n<< /Size ${totalObjs} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+    pushStr(xref);
+
+    const blob = new Blob(parts as BlobPart[], { type: "application/pdf" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `bid2build_problem_statements_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `bid2build_problem_statements_${new Date().toISOString().slice(0, 10)}.pdf`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -1384,10 +1538,10 @@ export function AdminAuctionRoom() {
             title={
               orderedSlots.length === 0
                 ? "No problem statements to download"
-                : "Download all problem statements as CSV"
+                : "Download all problem statements as PDF"
             }
           >
-            Download All Problems ({orderedSlots.length})
+            Download All Problems PDF ({orderedSlots.length})
           </button>
 
           {sessionActive ? (
